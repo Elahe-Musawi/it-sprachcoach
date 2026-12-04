@@ -134,3 +134,29 @@ test('importing an invalid file is rejected and keeps existing data', async () =
   await assert.rejects(c.importBackup({ hello: 'world' }));
   assert.equal(c.history.length, 1);
 });
+
+test('chosen IT fields are saved and change which new words come first', async () => {
+  const store = new MemoryStore();
+  const c = await new Coach(VOCAB, store, clock()).load();
+  await c.updateSettings({ fields: ['devops'] });
+  assert.equal(c.next().entry.category, 'devops');
+  const c2 = await new Coach(VOCAB, store, clock()).load();
+  assert.deepEqual(c2.settings.fields, ['devops']);
+});
+
+test('with two chosen fields, new words rotate between them and include general words', async () => {
+  const c = await new Coach(VOCAB, new MemoryStore(), clock()).load();
+  await c.updateSettings({ fields: ['devops', 'cloud'], dailyGoal: 8 });
+  const cats = [];
+  for (let i = 0; i < 8; i++) {
+    const n = c.next();
+    assert.equal(n.kind, 'new');
+    cats.push(n.entry.category);
+    await c.rate(n.entry.id, Rating.EASY);
+  }
+  const count = (x) => cats.filter((c2) => c2 === x).length;
+  assert.equal(count('devops'), 3, cats.join(','));
+  assert.equal(count('cloud'), 3, cats.join(','));
+  assert.equal(cats.length - count('devops') - count('cloud'), 2, 'two general words');
+  for (let i = 1; i < 3; i++) assert.notEqual(cats[i], cats[i - 1], 'fields alternate');
+});

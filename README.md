@@ -7,7 +7,8 @@
 
 ## ویژگی‌ها (فاز ۱)
 
-- ۱۲۹ لغت و عبارت دست‌چین‌شده در ۷ دسته: آلمانی، انگلیسی، فارسی، توضیح فارسی، مثال واقعی از محیط کار، گرامر، سطح CEFR و واژه‌های مرتبط
+- ۲۰۶ لغت و عبارت دست‌چین‌شده در ۱۴ حوزهٔ کاری IT: آلمانی، انگلیسی، فارسی، توضیح فارسی، مثال واقعی از محیط کار، گرامر، سطح CEFR و واژه‌های مرتبط
+- **حوزهٔ کاری من:** در تنظیمات حوزه‌هایتان را انتخاب کنید (مثلاً دواپس و کلاد) تا لغت‌های همان حوزه زودتر بیایند
 - فلش‌کارت دوطرفه با انیمیشن و چهار دکمهٔ Again / Hard / Good / Easy
 - الگوریتم تکرار فاصله‌دار **SM-2** با وضعیت‌های New / Learning / Review / Known / Difficult
 - لغت‌های جدید بر اساس لغت‌هایی که قبلاً یاد گرفته‌اید انتخاب می‌شوند
@@ -25,7 +26,7 @@ sudo pacman -S --needed git nodejs python
 git clone https://github.com/<USERNAME>/it-sprachcoach.git
 cd it-sprachcoach
 npm start          # → http://localhost:8080
-npm test           # 38 Unit-Tests
+npm test           # 42 Unit-Tests
 ```
 
 ## انتشار روی GitHub Pages (رایگان)
@@ -61,7 +62,7 @@ gh repo create it-sprachcoach --public --source=. --push
 
 | فاز | موضوع | وضعیت |
 |---|---|---|
-| 1 | MVP: فلش‌کارت، SM-2، ذخیره‌سازی، داشبورد، تلفظ، آفلاین | ✅ T-01 تا T-12 (T-10 و T-12 بعد از انتشار روی آیفون بررسی شوند) |
+| 1 | MVP: فلش‌کارت، SM-2، ذخیره‌سازی، داشبورد، تلفظ، آفلاین، حوزه‌های کاری IT (T-23) | ✅ T-01 تا T-12 (T-10 و T-12 بعد از انتشار روی آیفون بررسی شوند) |
 | 2 | جمله‌ها، مسیر یادگیری مرتبط، جلسهٔ روزانه، آزمون | ⬜ T-13 تا T-16 |
 | 3 | شبیه‌ساز مکالمهٔ محیط کار، تصحیح جمله | ⬜ T-17، T-18 |
 | 4 | Gemini (لغت تازه، مکالمه)، همگام‌سازی ابری | ⬜ T-19 تا T-22 |
@@ -80,13 +81,14 @@ src/
   coach.js        service layer used by the UI
   tts.js          Web Speech API (German / English voices)
   data/schema.js  vocabulary model, categories, validation (also for future AI words)
-  data/vocab.js   curated vocabulary
+  data/vocab.js   curated core vocabulary
+  data/vocab-fields.js  field vocabulary: cloud, networking, security, databases, web, agile, support
   views/          home, flashcards, progress, settings (+ render.js pure HTML helpers)
 tests/            node:test – SRS, persistence, vocabulary relations, RTL rendering
 docs/             roadmap and tickets
 ```
 
-**Adding words:** append an object to `src/data/vocab.js` with the same fields. `npm test` checks that every field is filled and that `related` ids exist. AI-generated words (Phase 4) will use the same shape with `source: 'ai'`.
+**Adding words:** append an object to `src/data/vocab.js` or `src/data/vocab-fields.js` with the same fields. `npm test` checks that every field is filled and that `related` ids exist. AI-generated words (Phase 4) will use the same shape with `source: 'ai'`.
 
 **After changing files:** increase `CACHE_VERSION` in `sw.js`, so installed phones load the new version.
 

@@ -19,6 +19,7 @@
 - 🟡 [T-10 – Text-to-speech (German & English)](tickets/T-10.md)
 - ✅ [T-11 – Offline support (service worker)](tickets/T-11.md)
 - 🟡 [T-12 – CI tests + GitHub Pages deployment](tickets/T-12.md)
+- ✅ [T-23 – IT work fields + 'my fields' setting](tickets/T-23.md)
 
 ## Phase 2 – Learning Experience
 

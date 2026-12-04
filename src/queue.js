@@ -29,14 +29,20 @@ export function isLearned(state) {
   return !!state && state.phase === 'review' && state.correct >= 2;
 }
 
+/** Bonus for words in the user's own IT fields (chosen in Settings). */
+export const FIELD_BONUS = 3;
+
 /**
- * Orders new (never seen) words so that words connected to already
- * learned/seen words come first, then easier levels, then curated order.
+ * Orders new (never seen) words: words from the user's chosen IT fields and
+ * words connected to already learned/seen words come first, then easier
+ * levels, then curated order.
  */
-export function orderNewWords(entries, progress, graph) {
+export function orderNewWords(entries, progress, graph, preferredFields = [], introducedToday = []) {
   const index = new Map(entries.map((e, i) => [e.id, i]));
+  const preferred = new Set(preferredFields);
+  const byId = new Map(entries.map((e) => [e.id, e]));
   const score = (id) => {
-    let s = 0;
+    let s = preferred.has(byId.get(id)?.category) ? FIELD_BONUS : 0;
     for (const r of graph.get(id) || []) {
       const p = progress.get(r);
       if (isLearned(p)) s += 2;
@@ -44,12 +50,53 @@ export function orderNewWords(entries, progress, graph) {
     }
     return s;
   };
-  return entries
+  const ordered = entries
     .filter((e) => !progress.get(e.id) || progress.get(e.id).phase === 'new')
     .map((e) => ({ e, s: score(e.id), l: LEVEL_ORDER[e.level] ?? 9 }))
     .sort((a, b) => b.s - a.s || a.l - b.l || index.get(a.e.id) - index.get(b.e.id))
     .map((x) => x.e);
+  if (preferred.size === 0) return ordered;
+
+  // Fields chosen: the field with the fewest new words today comes next, so
+  // fields take turns; and after every 3 words from the user's fields, one
+  // word from the other categories (workplace German is useful for everyone).
+  // `introducedToday` = categories of the new words already started today.
+  const today = new Map();
+  for (const c of introducedToday) today.set(c, (today.get(c) || 0) + 1);
+  const mineToday = introducedToday.filter((c) => preferred.has(c)).length;
+  const restToday = introducedToday.length - mineToday;
+
+  const buckets = new Map([...preferred].map((c, i) => [c, { c, i, list: [] }]));
+  const rest = [];
+  for (const e of ordered) (buckets.get(e.category)?.list || rest).push(e);
+  const fields = [...buckets.values()]
+    .filter((b) => b.list.length)
+    .sort((a, b) => (today.get(a.c) || 0) - (today.get(b.c) || 0) || a.i - b.i);
+  const mine = [];
+  for (let i = 0; fields.some((b) => i < b.list.length); i++) {
+    for (const b of fields) if (i < b.list.length) mine.push(b.list[i]);
+  }
+
+  const result = [];
+  let m = 0;
+  let r = 0;
+  let mineCount = mineToday;
+  let restCount = restToday;
+  while (m < mine.length || r < rest.length) {
+    const restTurn = (restCount + 1) * PREFERRED_PER_GENERAL <= mineCount;
+    if ((restTurn && r < rest.length) || m >= mine.length) {
+      result.push(rest[r++]);
+      restCount++;
+    } else {
+      result.push(mine[m++]);
+      mineCount++;
+    }
+  }
+  return result;
 }
+
+/** With chosen fields: 3 words from the user's fields, then 1 general word. */
+export const PREFERRED_PER_GENERAL = 3;
 
 /**
  * Builds the study queue.
@@ -65,6 +112,8 @@ export function buildQueue(entries, progress, opts) {
     category = null,
     graph = buildRelationGraph(entries),
     learnAheadMs = 20 * MINUTE,
+    preferredFields = [],
+    introducedToday = [],
   } = opts;
   const pool = category ? entries.filter((e) => e.category === category) : entries;
 
@@ -90,7 +139,7 @@ export function buildQueue(entries, progress, opts) {
   ahead.sort(byDue);
 
   const remainingNew = Math.max(0, newLimit - newSeenToday);
-  const newCards = orderNewWords(pool, progress, graph).slice(0, remainingNew);
+  const newCards = orderNewWords(pool, progress, graph, preferredFields, introducedToday).slice(0, remainingNew);
 
   const queue = [
     ...learning.map((x) => ({ entry: x.e, kind: 'learning' })),

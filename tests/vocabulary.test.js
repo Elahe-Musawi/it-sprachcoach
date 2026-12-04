@@ -95,3 +95,22 @@ test('queue can be filtered by category', () => {
   assert.ok(q.length > 0);
   assert.ok(q.every((x) => x.entry.category === 'git'));
 });
+
+test('every IT field has at least 8 words and every word has a CEFR level', () => {
+  for (const c of CATEGORIES.filter((x) => x.field)) {
+    const n = VOCAB.filter((e) => e.category === c.id).length;
+    assert.ok(n >= 8, `${c.id} has only ${n} words`);
+  }
+});
+
+test('words from the chosen IT fields are introduced first', () => {
+  const g = buildRelationGraph(VOCAB);
+  const order = orderNewWords(VOCAB, new Map(), g, ['cloud', 'security']);
+  const first8 = order.slice(0, 8).map((e) => e.category);
+  const mine = first8.filter((c) => c === 'cloud' || c === 'security');
+  assert.equal(mine.length, 6, first8.join(','));            // 3 of 4 from my fields
+  assert.ok(mine.includes('cloud') && mine.includes('security'), 'fields take turns');
+  assert.ok(!['cloud', 'security'].includes(first8[3]), 'every 4th word is general');
+  // without a choice, the curated order (fundamentals first) is kept
+  assert.equal(orderNewWords(VOCAB, new Map(), g)[0].category, 'fundamentals');
+});

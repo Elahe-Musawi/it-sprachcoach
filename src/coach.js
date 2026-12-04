@@ -50,6 +50,15 @@ export class Coach {
     return this.history.filter((h) => h.wasNew && dayKey(h.at) === today).length;
   }
 
+  /** Categories of the new words started today (for field rotation). */
+  introducedToday() {
+    const today = dayKey(this.clock());
+    return this.history
+      .filter((h) => h.wasNew && dayKey(h.at) === today)
+      .map((h) => this.byId.get(h.cardId)?.category)
+      .filter(Boolean);
+  }
+
   queue(category = null) {
     return buildQueue(this.entries, this.progress, {
       now: this.clock(),
@@ -57,6 +66,8 @@ export class Coach {
       newSeenToday: this.newSeenToday(),
       category,
       graph: this.graph,
+      preferredFields: this.settings.fields || [],
+      introducedToday: this.introducedToday(),
     });
   }
 
