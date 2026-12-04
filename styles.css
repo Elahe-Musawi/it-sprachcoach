@@ -234,6 +234,19 @@ button, input, select { font: inherit; color: inherit; }
 .switch input { width: 22px; height: 22px; }
 .warn { color: var(--hard); }
 
+/* sentences */
+.card-sentence .sentence { font-size: 1.35rem; font-weight: 600; line-height: 1.5; }
+.back-sentence { font-size: 1.05rem; font-weight: 600; margin: 0 0 6px; direction: ltr; text-align: center; }
+.back-fa .big-sentence { font-size: 1.2rem; font-weight: 700; }
+.key-words { list-style: none; margin: 0; padding: 0; }
+.key-words li { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.key-words li:last-child { border-bottom: 0; }
+.key-words .de { font-weight: 600; }
+.kw-sep { color: var(--muted); margin: 0 4px; }
+.rel-chip.status-new { background: var(--bg); color: inherit; }
+.home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.home-actions .big-btn { margin-bottom: 0; font-size: .95rem; padding: 14px 10px; }
+
 /* IT field chooser */
 .field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .field-chip {
@@ -252,7 +265,7 @@ button, input, select { font: inherit; color: inherit; }
 /* tab bar */
 .tabbar {
   position: fixed; bottom: 0; inset-inline: 0;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: color-mix(in srgb, var(--panel) 88%, transparent);
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);

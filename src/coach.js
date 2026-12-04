@@ -1,39 +1,67 @@
-// Application service: connects vocabulary, SRS engine and storage.
-// UI code talks only to this class.
-import { schedule, newCardState, statusOf } from './srs.js';
+// Application service: connects a deck of cards (words or sentences), the SRS
+// engine and storage. UI code talks only to this class.
+//
+// Several Coach instances (one per deck) can share the same `shared` object,
+// so they all see the same progress, history and settings in memory.
+import { schedule, newCardState, statusOf, dayKey } from './srs.js';
 import { buildQueue, buildRelationGraph, relatedIds } from './queue.js';
 import { computeStats } from './stats.js';
-import { dayKey } from './srs.js';
 
 export class Coach {
-  constructor(entries, store, clock = () => Date.now()) {
+  /**
+   * @param {object[]} entries  cards of this deck
+   * @param {object} store      MemoryStore or IndexedDBStore
+   * @param {() => number} clock
+   * @param {object} [options]
+   * @param {string} [options.deck='words']        stored with every review
+   * @param {string} [options.goalKey='dailyGoal'] settings key with the daily new-card goal
+   * @param {Function} [options.orderNew]          (pool, coach) => ordered new cards
+   * @param {object} [options.shared]              shared in-memory state between decks
+   */
+  constructor(entries, store, clock = () => Date.now(), options = {}) {
     this.entries = entries;
     this.byId = new Map(entries.map((e) => [e.id, e]));
     this.graph = buildRelationGraph(entries);
     this.store = store;
     this.clock = clock;
-    this.progress = new Map();
-    this.history = [];
-    this.settings = null;
-    this.bonusNew = 0; // extra new words requested in this session ("learn 5 more")
+    this.deck = options.deck || 'words';
+    this.goalKey = options.goalKey || 'dailyGoal';
+    this.orderNew = options.orderNew || null;
+    this.shared = options.shared || { progress: new Map(), history: [], settings: null };
+    this.bonusNew = 0; // extra new cards requested in this session ("learn 5 more")
   }
 
-  /** Allow a few more new words today, beyond the daily goal. */
+  get progress() { return this.shared.progress; }
+  get history() { return this.shared.history; }
+  get settings() { return this.shared.settings; }
+
+  /** Reviews of this deck only. Old entries without `deck` belong to "words". */
+  deckHistory() {
+    return this.history.filter((h) => (h.deck || 'words') === this.deck);
+  }
+
+  get dailyGoal() {
+    return this.settings[this.goalKey];
+  }
+
+  /** Allow a few more new cards today, beyond the daily goal. */
   learnMore(n = 5) {
     this.bonusNew += n;
   }
 
-  /** Earliest upcoming due time (for "come back at …" messages). */
+  /** Earliest upcoming due time of this deck (for "come back at …" messages). */
   nextDueAt() {
     let min = Infinity;
-    for (const p of this.progress.values()) if (p.phase !== 'new' && p.due < min) min = p.due;
+    for (const [id, p] of this.progress) {
+      if (this.byId.has(id) && p.phase !== 'new' && p.due < min) min = p.due;
+    }
     return Number.isFinite(min) ? min : null;
   }
 
   async load() {
-    this.progress = await this.store.getAllProgress();
-    this.history = await this.store.getHistory();
-    this.settings = await this.store.getSettings();
+    this.shared.progress = await this.store.getAllProgress();
+    this.shared.history = await this.store.getHistory();
+    this.shared.settings = await this.store.getSettings();
     return this;
   }
 
@@ -45,16 +73,18 @@ export class Coach {
     return statusOf(this.progress.get(id));
   }
 
-  newSeenToday() {
+  newToday() {
     const today = dayKey(this.clock());
-    return this.history.filter((h) => h.wasNew && dayKey(h.at) === today).length;
+    return this.deckHistory().filter((h) => h.wasNew && dayKey(h.at) === today);
   }
 
-  /** Categories of the new words started today (for field rotation). */
+  newSeenToday() {
+    return this.newToday().length;
+  }
+
+  /** Categories of the new cards started today (for field rotation). */
   introducedToday() {
-    const today = dayKey(this.clock());
-    return this.history
-      .filter((h) => h.wasNew && dayKey(h.at) === today)
+    return this.newToday()
       .map((h) => this.byId.get(h.cardId)?.category)
       .filter(Boolean);
   }
@@ -62,12 +92,13 @@ export class Coach {
   queue(category = null) {
     return buildQueue(this.entries, this.progress, {
       now: this.clock(),
-      newLimit: this.settings.dailyGoal + this.bonusNew,
+      newLimit: this.dailyGoal + this.bonusNew,
       newSeenToday: this.newSeenToday(),
       category,
       graph: this.graph,
-      preferredFields: this.settings.fields || [],
+      preferredFields: this.deck === 'words' ? this.settings.fields || [] : [],
       introducedToday: this.introducedToday(),
+      orderNew: this.orderNew ? (pool) => this.orderNew(pool, this) : null,
     });
   }
 
@@ -77,12 +108,13 @@ export class Coach {
 
   /** Rates a card, persists the result and returns the new state. */
   async rate(id, rating) {
-    if (!this.byId.has(id)) throw new Error(`Unknown word: ${id}`);
+    if (!this.byId.has(id)) throw new Error(`Unknown card: ${id}`);
     const now = this.clock();
     const prev = this.stateOf(id);
     const next = schedule(prev, rating, now);
     const entry = {
       cardId: id,
+      deck: this.deck,
       rating,
       at: now,
       wasNew: prev.phase === 'new',
@@ -96,7 +128,7 @@ export class Coach {
     return next;
   }
 
-  /** Manually reset one word to "new". The review history is kept. */
+  /** Manually reset one card to "new". The review history is kept. */
   async resetWord(id) {
     await this.store.deleteProgress(id);
     this.progress.delete(id);
@@ -107,9 +139,10 @@ export class Coach {
   }
 
   stats() {
-    return computeStats(this.entries, this.progress, this.history, {
+    return computeStats(this.entries, this.progress, this.deckHistory(), {
       now: this.clock(),
-      dailyGoal: this.settings.dailyGoal,
+      dailyGoal: this.dailyGoal,
+      activityHistory: this.history, // streak + weekly activity count all practice
     });
   }
 
@@ -118,7 +151,7 @@ export class Coach {
   }
 
   async updateSettings(patch) {
-    this.settings = { ...this.settings, ...patch };
+    this.shared.settings = { ...this.settings, ...patch };
     await this.store.saveSettings(this.settings);
   }
 

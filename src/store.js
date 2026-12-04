@@ -4,6 +4,7 @@
 
 export const DEFAULT_SETTINGS = Object.freeze({
   dailyGoal: 10,
+  sentenceGoal: 3, // new sentences per day
   speechRate: 0.9,
   showEnglishOnFront: true,
   fields: [], // the user's own IT fields (category ids); new words from these come first
