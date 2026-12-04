@@ -1,8 +1,10 @@
 import { CATEGORIES } from '../data/schema.js';
 import { fa, faNum, esc } from './render.js';
 
-export function renderHome(root, { coach, navigate }) {
+export function renderHome(root, { coach, sentenceCoach, navigate }) {
   const s = coach.stats();
+  const ss = sentenceCoach.stats();
+  const sentenceQueue = sentenceCoach.queue().length;
   const goalPct = Math.min(100, Math.round((s.newToday / s.dailyGoal) * 100));
   const queueSize = coach.queue().length;
   const hour = new Date(coach.clock()).getHours();
@@ -23,13 +25,19 @@ export function renderHome(root, { coach, navigate }) {
       <div class="goal-text">
         <h3>${fa('هدف امروز')}</h3>
         <p>${fa(s.goalReached ? 'هدف لغت‌های جدید امروز انجام شد! 🎉' : `${faNum(s.dailyGoal - s.newToday)} لغت جدید تا هدف امروز`)}</p>
+        <p>${fa(ss.goalReached ? 'جمله‌های امروز هم انجام شد ✅' : `${faNum(ss.dailyGoal - ss.newToday)} جملهٔ جدید تا هدف امروز`)}</p>
         <p class="muted">${fa(`🔥 ${faNum(s.streak)} روز پشت‌سرهم`)}</p>
       </div>
     </section>
 
-    <button class="primary big-btn" data-go="flashcards" ${queueSize ? '' : 'disabled'}>
-      ${queueSize ? fa(`شروع یادگیری: ${faNum(s.due)} مرور، ${faNum(Math.max(0, queueSize - s.due))} کارت دیگر`) : fa('برای امروز همه‌چیز انجام شد ✅')}
-    </button>
+    <div class="home-actions">
+      <button class="primary big-btn" data-go="flashcards" ${queueSize ? '' : 'disabled'}>
+        ${queueSize ? fa(`🗂️ لغت‌ها: ${faNum(s.due)} مرور، ${faNum(Math.max(0, queueSize - s.due))} دیگر`) : fa('🗂️ لغت‌ها انجام شد ✅')}
+      </button>
+      <button class="primary big-btn" data-go="sentences" ${sentenceQueue ? '' : 'disabled'}>
+        ${sentenceQueue ? fa(`💬 جمله‌ها: ${faNum(ss.due)} مرور، ${faNum(Math.max(0, sentenceQueue - ss.due))} دیگر`) : fa('💬 جمله‌ها انجام شد ✅')}
+      </button>
+    </div>
 
     <section class="tiles">
       ${tile('سررسید مرور', s.due, 'due')}

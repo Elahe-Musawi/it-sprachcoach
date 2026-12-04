@@ -1,6 +1,6 @@
 {
   "name": "it-sprachcoach",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "German & English for IT professionals – a Persian-friendly spaced-repetition PWA",
   "type": "module",
   "private": true,

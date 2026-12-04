@@ -114,6 +114,7 @@ export function buildQueue(entries, progress, opts) {
     learnAheadMs = 20 * MINUTE,
     preferredFields = [],
     introducedToday = [],
+    orderNew = null, // optional custom ordering of new cards (e.g. sentences)
   } = opts;
   const pool = category ? entries.filter((e) => e.category === category) : entries;
 
@@ -139,7 +140,10 @@ export function buildQueue(entries, progress, opts) {
   ahead.sort(byDue);
 
   const remainingNew = Math.max(0, newLimit - newSeenToday);
-  const newCards = orderNewWords(pool, progress, graph, preferredFields, introducedToday).slice(0, remainingNew);
+  const newPool = orderNew
+    ? orderNew(pool.filter((e) => !progress.get(e.id) || progress.get(e.id).phase === 'new'))
+    : orderNewWords(pool, progress, graph, preferredFields, introducedToday);
+  const newCards = newPool.slice(0, remainingNew);
 
   const queue = [
     ...learning.map((x) => ({ entry: x.e, kind: 'learning' })),
@@ -151,4 +155,19 @@ export function buildQueue(entries, progress, opts) {
     return ahead.map((x) => ({ entry: x.e, kind: 'learning' }));
   }
   return queue;
+}
+
+/**
+ * Orders new sentences so that sentences built from words the user already
+ * knows come first (fewest unknown words, then easier level, then curated
+ * order). This reuses learned vocabulary in new contexts.
+ */
+export function orderNewSentences(sentences, progress) {
+  const index = new Map(sentences.map((s, i) => [s.id, i]));
+  const unknown = (s) => (s.wordIds || []).filter((w) => !isLearned(progress.get(w))).length;
+  const known = (s) => (s.wordIds || []).filter((w) => isLearned(progress.get(w))).length;
+  return sentences
+    .map((s) => ({ s, u: unknown(s), k: known(s), l: LEVEL_ORDER[s.level] ?? 9 }))
+    .sort((a, b) => a.u - b.u || b.k - a.k || a.l - b.l || index.get(a.s.id) - index.get(b.s.id))
+    .map((x) => x.s);
 }

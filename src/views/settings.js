@@ -2,7 +2,8 @@ import { fa, faNum, esc } from './render.js';
 import { CATEGORIES } from '../data/schema.js';
 import { speak, ttsAvailable, findVoice } from '../tts.js';
 
-export function renderSettings(root, { coach, toast, rerender }) {
+export function renderSettings(root, { coach, sentenceCoach, toast, rerender }) {
+  const sentenceCount = sentenceCoach.entries.length;
   const s = coach.settings;
   const deVoice = findVoice('de-DE');
   const enVoice = findVoice('en-US');
@@ -28,6 +29,9 @@ export function renderSettings(root, { coach, toast, rerender }) {
     <section class="panel form">
       <label>${fa('هدف روزانه (تعداد لغت جدید)')}
         <input id="goal" type="number" min="1" max="50" value="${s.dailyGoal}" inputmode="numeric">
+      </label>
+      <label>${fa('هدف روزانه (تعداد جملهٔ جدید)')}
+        <input id="sgoal" type="number" min="1" max="20" value="${s.sentenceGoal}" inputmode="numeric">
       </label>
       <label class="switch">
         <input id="showEn" type="checkbox" ${s.showEnglishOnFront ? 'checked' : ''}>
@@ -66,7 +70,7 @@ export function renderSettings(root, { coach, toast, rerender }) {
       <button class="danger-btn" id="resetAll">${fa('پاک کردن همهٔ پیشرفت‌ها')}</button>
     </section>
 
-    <p class="muted small center" dir="ltr">IT SprachCoach · v0.1.0 · ${coach.entries.length} Wörter</p>`;
+    <p class="muted small center" dir="ltr">IT SprachCoach · v0.2.0 · ${coach.entries.length} Wörter · ${sentenceCount} Sätze</p>`;
 
   const $ = (id) => root.querySelector(id);
 
@@ -83,6 +87,12 @@ export function renderSettings(root, { coach, toast, rerender }) {
     const v = Math.min(50, Math.max(1, Math.round(Number(e.target.value) || 10)));
     e.target.value = v;
     await coach.updateSettings({ dailyGoal: v });
+    toast('ذخیره شد');
+  };
+  $('#sgoal').onchange = async (e) => {
+    const v = Math.min(20, Math.max(1, Math.round(Number(e.target.value) || 3)));
+    e.target.value = v;
+    await coach.updateSettings({ sentenceGoal: v });
     toast('ذخیره شد');
   };
   $('#showEn').onchange = async (e) => {

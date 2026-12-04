@@ -1,15 +1,19 @@
 import { VOCAB } from './data/vocab.js';
+import { SENTENCES } from './data/sentences.js';
 import { Coach } from './coach.js';
+import { orderNewSentences } from './queue.js';
 import { IndexedDBStore, MemoryStore } from './store.js';
 import { speak } from './tts.js';
 import { renderHome } from './views/home.js';
 import { renderFlashcards } from './views/flashcards.js';
+import { renderSentences } from './views/sentences.js';
 import { renderProgress } from './views/progress.js';
 import { renderSettings } from './views/settings.js';
 
 const ROUTES = {
   home: renderHome,
   flashcards: renderFlashcards,
+  sentences: renderSentences,
   progress: renderProgress,
   settings: renderSettings,
 };
@@ -17,6 +21,7 @@ const ROUTES = {
 const root = document.getElementById('view');
 const toastEl = document.getElementById('toast');
 let coach;
+let sentenceCoach;
 let cleanup = null;
 
 function toast(msg) {
@@ -44,7 +49,7 @@ function render() {
     a.classList.toggle('active', a.dataset.route === name));
   root.scrollTo?.(0, 0);
   window.scrollTo(0, 0);
-  cleanup = ROUTES[name](root, { coach, navigate, params, toast, rerender: render });
+  cleanup = ROUTES[name](root, { coach, sentenceCoach, navigate, params, toast, rerender: render });
 }
 
 // One listener for every 🔊 button in the app
@@ -64,7 +69,15 @@ async function start() {
     store = new MemoryStore();
     toast('ذخیره‌سازی در دسترس نیست؛ پیشرفت بعد از بستن ذخیره نمی‌شود.');
   }
-  coach = await new Coach(VOCAB, store).load();
+  // Two decks that share progress, history and settings in memory
+  const shared = { progress: new Map(), history: [], settings: null };
+  coach = await new Coach(VOCAB, store, undefined, { deck: 'words', shared }).load();
+  sentenceCoach = new Coach(SENTENCES, store, undefined, {
+    deck: 'sentences',
+    goalKey: 'sentenceGoal',
+    shared,
+    orderNew: (pool, c) => orderNewSentences(pool, c.progress),
+  });
   window.addEventListener('hashchange', render);
   render();
 }
