@@ -1,0 +1,112 @@
+import { fa, faNum } from './render.js';
+import { speak, ttsAvailable, findVoice } from '../tts.js';
+
+export function renderSettings(root, { coach, toast, rerender }) {
+  const s = coach.settings;
+  const deVoice = findVoice('de-DE');
+  const enVoice = findVoice('en-US');
+
+  root.innerHTML = `
+    <header class="page-head"><h1>${fa('تنظیمات')}</h1></header>
+
+    <section class="panel form">
+      <label>${fa('هدف روزانه (تعداد لغت جدید)')}
+        <input id="goal" type="number" min="1" max="50" value="${s.dailyGoal}" inputmode="numeric">
+      </label>
+      <label class="switch">
+        <input id="showEn" type="checkbox" ${s.showEnglishOnFront ? 'checked' : ''}>
+        ${fa('نمایش معادل انگلیسی روی جلوی کارت')}
+      </label>
+    </section>
+
+    <section class="panel form">
+      <h3>${fa('تلفظ')}</h3>
+      ${ttsAvailable() ? '' : `<p class="warn">${fa('این مرورگر از تلفظ پشتیبانی نمی‌کند.')}</p>`}
+      <label>${fa('سرعت خواندن')} <output id="rateOut">${faNum(s.speechRate)}</output>
+        <input id="rate" type="range" min="0.5" max="1.2" step="0.1" value="${s.speechRate}">
+      </label>
+      <div class="row-btns">
+        <button class="secondary" id="testDe">🔊 <span dir="ltr" lang="de">Deutsch</span></button>
+        <button class="secondary" id="testEn">🔊 <span dir="ltr" lang="en">English</span></button>
+      </div>
+      <p class="muted small">${fa(`صدای آلمانی: ${deVoice ? deVoice.name : 'پیدا نشد'} | صدای انگلیسی: ${enVoice ? enVoice.name : 'پیدا نشد'}`)}</p>
+      <p class="muted small">${fa('نکته برای آیفون: در Settings › Accessibility › Spoken Content › Voices می‌توانید صدای آلمانی باکیفیت‌تر (Enhanced) را دانلود کنید.')}</p>
+    </section>
+
+    <section class="panel form">
+      <h3>${fa('پشتیبان‌گیری')}</h3>
+      <p class="muted small">${fa('پیشرفت شما فقط روی همین دستگاه ذخیره می‌شود. هر چند وقت یک بار یک فایل پشتیبان بگیرید.')}</p>
+      <div class="row-btns">
+        <button class="secondary" id="export">${fa('دانلود فایل پشتیبان')}</button>
+        <label class="secondary file-btn">${fa('بازیابی از فایل')}
+          <input id="import" type="file" accept="application/json,.json" hidden>
+        </label>
+      </div>
+      <p class="muted small" id="persist"></p>
+    </section>
+
+    <section class="panel form">
+      <h3>${fa('ریست کامل')}</h3>
+      <button class="danger-btn" id="resetAll">${fa('پاک کردن همهٔ پیشرفت‌ها')}</button>
+    </section>
+
+    <p class="muted small center" dir="ltr">IT SprachCoach · v0.1.0 · ${coach.entries.length} Wörter</p>`;
+
+  const $ = (id) => root.querySelector(id);
+
+  $('#goal').onchange = async (e) => {
+    const v = Math.min(50, Math.max(1, Math.round(Number(e.target.value) || 10)));
+    e.target.value = v;
+    await coach.updateSettings({ dailyGoal: v });
+    toast('ذخیره شد');
+  };
+  $('#showEn').onchange = async (e) => {
+    await coach.updateSettings({ showEnglishOnFront: e.target.checked });
+    toast('ذخیره شد');
+  };
+  $('#rate').oninput = (e) => { $('#rateOut').textContent = faNum(Number(e.target.value)); };
+  $('#rate').onchange = async (e) => {
+    await coach.updateSettings({ speechRate: Number(e.target.value) });
+    toast('ذخیره شد');
+  };
+  $('#testDe').onclick = () => speak('Ich kümmere mich darum.', 'de-DE', coach.settings.speechRate);
+  $('#testEn').onclick = () => speak('I will take care of it.', 'en-US', coach.settings.speechRate);
+
+  $('#export').onclick = async () => {
+    const data = await coach.exportBackup();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `it-sprachcoach-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('#import').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!confirm('پیشرفت فعلی با محتوای این فایل جایگزین شود؟')) return;
+      await coach.importBackup(data);
+      toast('بازیابی شد ✅');
+      rerender();
+    } catch (err) {
+      toast('فایل معتبر نیست');
+      console.error(err);
+    }
+  };
+  $('#resetAll').onclick = async () => {
+    if (!confirm('همهٔ پیشرفت‌ها و تاریخچه پاک شود؟ این کار برگشت‌پذیر نیست.')) return;
+    await coach.resetAll();
+    toast('همه‌چیز پاک شد');
+    rerender();
+  };
+
+  navigator.storage?.persisted?.().then((ok) => {
+    $('#persist').innerHTML = fa(ok
+      ? '✅ مرورگر اجازهٔ ذخیرهٔ دائمی داده است.'
+      : 'ℹ️ برای ذخیرهٔ مطمئن‌تر روی آیفون، اپ را به صفحهٔ اصلی (Home Screen) اضافه کنید.');
+  });
+}

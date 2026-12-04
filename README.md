@@ -1,0 +1,95 @@
+# IT SprachCoach 🇩🇪 🇬🇧 🇮🇷
+
+**German & English for IT professionals, explained in Persian.**
+یک مربی شخصی زبان برای فارسی‌زبان‌هایی که در شرکت‌های IT آلمان کار می‌کنند.
+
+یک وب‌اپ قابل نصب (PWA) است: روی آیفون از Safari به صفحهٔ اصلی اضافه می‌شود، مثل یک اپ معمولی باز می‌شود و **بدون اینترنت** کار می‌کند. کل پروژه بدون Mac، روی Linux، ساخته می‌شود.
+
+## ویژگی‌ها (فاز ۱)
+
+- ۱۲۹ لغت و عبارت دست‌چین‌شده در ۷ دسته: آلمانی، انگلیسی، فارسی، توضیح فارسی، مثال واقعی از محیط کار، گرامر، سطح CEFR و واژه‌های مرتبط
+- فلش‌کارت دوطرفه با انیمیشن و چهار دکمهٔ Again / Hard / Good / Easy
+- الگوریتم تکرار فاصله‌دار **SM-2** با وضعیت‌های New / Learning / Review / Known / Difficult
+- لغت‌های جدید بر اساس لغت‌هایی که قبلاً یاد گرفته‌اید انتخاب می‌شوند
+- داشبورد با آمار واقعی: هدف روزانه، streak، فعالیت هفتگی، پیشرفت هر دسته
+- تلفظ آلمانی و انگلیسی با صداهای خود گوشی، با سرعت قابل تنظیم
+- ذخیره در IndexedDB روی خود دستگاه، با پشتیبان‌گیری و بازیابی از فایل JSON
+- حالت روشن و تاریک، فارسی راست‌به‌چپ و آلمانی/انگلیسی چپ‌به‌راست
+
+## اجرا روی Arch Linux
+
+هیچ پکیجی لازم نیست. فقط `python` (برای سرور محلی) و `nodejs` (برای تست‌ها):
+
+```bash
+sudo pacman -S --needed git nodejs python
+git clone https://github.com/<USERNAME>/it-sprachcoach.git
+cd it-sprachcoach
+npm start          # → http://localhost:8080
+npm test           # 38 Unit-Tests
+```
+
+## انتشار روی GitHub Pages (رایگان)
+
+1. ریپو را روی GitHub بسازید و کد را push کنید (پایین‌تر توضیح داده شده).
+2. در GitHub: **Settings › Pages › Build and deployment › Source = GitHub Actions**
+3. بعد از هر push به `main`، تست‌ها اجرا می‌شوند و اگر سبز بودند اپ روی این آدرس منتشر می‌شود:
+   `https://<USERNAME>.github.io/it-sprachcoach/`
+
+## نصب روی آیفون
+
+1. آدرس بالا را در **Safari** باز کنید (نه Chrome).
+2. دکمهٔ Share (مربع با فلش) › **Add to Home Screen**
+3. از این به بعد اپ را از صفحهٔ اصلی باز کنید. بعد از اولین بار، بدون اینترنت هم کار می‌کند.
+
+> ⚠️ پیشرفت شما فقط روی همان گوشی ذخیره می‌شود. هر چند وقت یک بار از **تنظیمات › دانلود فایل پشتیبان** استفاده کنید. همگام‌سازی ابری در تیکت T-22 برنامه‌ریزی شده است.
+
+> 💡 برای صدای آلمانی بهتر: iPhone Settings › Accessibility › Spoken Content › Voices › German › یک صدای *Enhanced* دانلود کنید.
+
+## آپلود روی GitHub از Arch
+
+```bash
+sudo pacman -S github-cli
+gh auth login
+cd it-sprachcoach
+gh repo create it-sprachcoach --public --source=. --push
+./scripts/create-github-issues.sh     # همهٔ تیکت‌ها را به GitHub Issues تبدیل می‌کند
+```
+
+## تیکت‌ها و نقشهٔ راه
+
+همهٔ کارها به شکل تیکت در [`docs/ROADMAP.md`](docs/ROADMAP.md) و [`docs/tickets/`](docs/tickets/) آمده‌اند:
+
+| فاز | موضوع | وضعیت |
+|---|---|---|
+| 1 | MVP: فلش‌کارت، SM-2، ذخیره‌سازی، داشبورد، تلفظ، آفلاین | ✅ T-01 تا T-12 (T-10 و T-12 بعد از انتشار روی آیفون بررسی شوند) |
+| 2 | جمله‌ها، مسیر یادگیری مرتبط، جلسهٔ روزانه، آزمون | ⬜ T-13 تا T-16 |
+| 3 | شبیه‌ساز مکالمهٔ محیط کار، تصحیح جمله | ⬜ T-17، T-18 |
+| 4 | Gemini (لغت تازه، مکالمه)، همگام‌سازی ابری | ⬜ T-19 تا T-22 |
+
+## Architecture
+
+Zero dependencies, no build step, plain ES modules.
+
+```
+index.html, styles.css, sw.js, manifest.webmanifest   PWA shell, offline cache
+src/
+  srs.js          SM-2 scheduler (pure functions)
+  queue.js        what to study next, related-word graph, new-word ordering
+  stats.js        dashboard statistics from real history
+  store.js        IndexedDBStore (app) + MemoryStore (tests), backup format
+  coach.js        service layer used by the UI
+  tts.js          Web Speech API (German / English voices)
+  data/schema.js  vocabulary model, categories, validation (also for future AI words)
+  data/vocab.js   curated vocabulary
+  views/          home, flashcards, progress, settings (+ render.js pure HTML helpers)
+tests/            node:test – SRS, persistence, vocabulary relations, RTL rendering
+docs/             roadmap and tickets
+```
+
+**Adding words:** append an object to `src/data/vocab.js` with the same fields. `npm test` checks that every field is filled and that `related` ids exist. AI-generated words (Phase 4) will use the same shape with `source: 'ai'`.
+
+**After changing files:** increase `CACHE_VERSION` in `sw.js`, so installed phones load the new version.
+
+## License
+
+MIT
