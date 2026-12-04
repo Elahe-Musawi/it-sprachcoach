@@ -114,3 +114,22 @@ test('words from the chosen IT fields are introduced first', () => {
   // without a choice, the curated order (fundamentals first) is kept
   assert.equal(orderNewWords(VOCAB, new Map(), g)[0].category, 'fundamentals');
 });
+
+test('T-14: without history, difficulty grows gradually (A2 → B1 → B2 → C1)', () => {
+  const order = orderNewWords(VOCAB, new Map(), buildRelationGraph(VOCAB));
+  const rank = { A2: 0, B1: 1, B2: 2, C1: 3 };
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(rank[order[i].level] >= rank[order[i - 1].level], `${order[i - 1].id} (${order[i - 1].level}) before ${order[i].id} (${order[i].level})`);
+  }
+});
+
+test('T-14: a harder word connected to learned words comes before unrelated easy words', () => {
+  const graph = buildRelationGraph(VOCAB);
+  const progress = new Map();
+  // learn "mergen" (B1) → its neighbour "konflikt"/"pull-request" should jump ahead of unrelated A2 words
+  let s = schedule(newCardState('mergen'), Rating.GOOD, NOW);
+  s = schedule(s, Rating.GOOD, NOW + 10 * MINUTE);
+  progress.set('mergen', s);
+  const first = orderNewWords(VOCAB, progress, graph)[0];
+  assert.ok(relatedIds(graph, 'mergen').includes(first.id), `${first.id} is not related to mergen`);
+});

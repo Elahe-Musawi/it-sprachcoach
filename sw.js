@@ -1,6 +1,6 @@
 // Service worker: makes the app work fully offline after the first visit.
 // Bump CACHE_VERSION whenever you change files, so phones get the update.
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE = `sprachcoach-${CACHE_VERSION}`;
 
 const FILES = [
@@ -20,10 +20,12 @@ const FILES = [
   './src/tts.js',
   './src/quiz.js',
   './src/session.js',
+  './src/conversation.js',
   './src/data/schema.js',
   './src/data/vocab.js',
   './src/data/vocab-fields.js',
   './src/data/sentences.js',
+  './src/data/dialogues.js',
   './src/views/render.js',
   './src/views/home.js',
   './src/views/study.js',
@@ -31,6 +33,7 @@ const FILES = [
   './src/views/sentences.js',
   './src/views/quiz.js',
   './src/views/session.js',
+  './src/views/conversations.js',
   './src/views/progress.js',
   './src/views/settings.js',
 ];

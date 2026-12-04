@@ -6,6 +6,9 @@ import { dayKey } from '../srs.js';
 import { renderFlashcards } from './flashcards.js';
 import { renderSentences } from './sentences.js';
 import { renderQuiz } from './quiz.js';
+import { renderDialogue } from './conversations.js';
+import { DIALOGUES } from '../data/dialogues.js';
+import { pickDialogue } from '../conversation.js';
 import { fa, faNum } from './render.js';
 
 // Steps skipped today (kept while the app is open; resets the next day)
@@ -84,6 +87,13 @@ export function renderSession(root, ctx) {
       case 'sentences':
         childCleanup = renderSentences(container, stepCtx, { ...common, queueFilter: STEP_FILTERS.sentences });
         break;
+      case 'conversation':
+        childCleanup = renderDialogue(container, stepCtx, {
+          dialogue: pickDialogue(DIALOGUES, coach.history),
+          embedded: true,
+          onFinish: redraw,
+        });
+        break;
       case 'quiz':
         childCleanup = renderQuiz(container, stepCtx, { embedded: true, onFinish: redraw, count: 6 });
         break;
@@ -93,11 +103,12 @@ export function renderSession(root, ctx) {
   }
 
   function stepNote(s) {
-    if (s.unavailable) return 'هنوز لازم نیست';
-    if (s.idle) return 'امروز مروری نیست';
+    if (s.unavailable) return 'بعداً';
+    if (s.idle) return 'مروری نیست';
     if (s.done) return 'انجام شد';
     if (s.skipped) return 'رد شد';
     if (s.id === 'quiz') return '۶ سؤال';
+    if (s.id === 'conversation') return '۱ گفت‌وگو';
     return s.count ? `${faNum(s.count)} کارت` : 'در حال تکرار';
   }
 
@@ -113,6 +124,7 @@ export function renderSession(root, ctx) {
           <div class="tile"><b>${faNum(sum.newWords)}</b>${fa('لغت جدید')}</div>
           <div class="tile"><b>${faNum(sum.wordReviews)}</b>${fa('مرور لغت')}</div>
           <div class="tile"><b>${faNum(sum.newSentences)}</b>${fa('جملهٔ جدید')}</div>
+          <div class="tile"><b>${sum.dialogue ? `${faNum(sum.dialogue.score)} <small>${fa(`از ${faNum(sum.dialogue.max)}`)}</small>` : '–'}</b>${fa('مکالمه')}</div>
           <div class="tile"><b>${sum.quiz ? `${faNum(sum.quiz.correct)} <small>${fa(`از ${faNum(sum.quiz.total)}`)}</small>` : '–'}</b>${fa('آزمون')}</div>
         </div>
         <p>${fa(`🔥 ${faNum(st.streak)} روز پشت‌سرهم`)}</p>

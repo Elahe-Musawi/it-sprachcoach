@@ -8,6 +8,10 @@ import { orderNewSentences } from '../src/queue.js';
 import { Rating, MINUTE, DAY } from '../src/srs.js';
 import { sessionPlan, todaySummary, STEP_FILTERS } from '../src/session.js';
 import { recordQuizFinished } from '../src/quiz.js';
+import { recordDialogue } from '../src/conversation.js';
+import { DIALOGUES } from '../src/data/dialogues.js';
+
+const stepOf = (plan, id) => plan.steps.find((s) => s.id === id);
 
 const START = new Date(2026, 0, 15, 9, 0, 0).getTime();
 
@@ -44,13 +48,18 @@ test('first day: no reviews yet, so the session starts with new words', async ()
   assert.equal(plan.steps[1].count, 3);
 });
 
-test('a full day: new words → sentences → quiz → finished', async () => {
+test('a full day: new words → sentences → conversation → quiz → finished', async () => {
   const { words, sentences, clock } = await decks();
   await study(words, STEP_FILTERS.new, clock);
   let plan = sessionPlan(words, sentences);
   assert.equal(plan.current.id, 'sentences');
 
   await study(sentences, STEP_FILTERS.sentences, clock);
+  plan = sessionPlan(words, sentences);
+  assert.equal(plan.current.id, 'conversation');
+
+  const d = DIALOGUES[0];
+  await recordDialogue(words, d, d.turns.map((turn) => turn.options.find((o) => o.quality === 'best')));
   plan = sessionPlan(words, sentences);
   assert.equal(plan.current.id, 'quiz');
 
@@ -62,6 +71,7 @@ test('a full day: new words → sentences → quiz → finished', async () => {
   assert.equal(sum.newWords, 3);
   assert.equal(sum.newSentences, 2);
   assert.deepEqual(sum.quiz, { correct: 1, total: 1 });
+  assert.deepEqual(sum.dialogue, { id: d.id, score: 6, max: 6 });
 });
 
 test('next day: due reviews come first, and the session adapts to yesterday', async () => {
@@ -89,8 +99,8 @@ test('a step can be skipped; the session is resumable from stored data', async (
 
 test('quiz step is skipped automatically when there is nothing to quiz yet', async () => {
   const { words, sentences } = await decks();
-  const plan = sessionPlan(words, sentences, { skipped: new Set(['new', 'sentences']), quizPossible: false });
-  assert.equal(plan.steps[3].unavailable, true);
+  const plan = sessionPlan(words, sentences, { skipped: new Set(['new', 'sentences', 'conversation']), quizPossible: false });
+  assert.equal(stepOf(plan, 'quiz').unavailable, true);
   assert.equal(plan.finished, true);
 });
 
@@ -99,6 +109,6 @@ test('on the first day the empty review step is marked idle, not done', async ()
   const plan = sessionPlan(words, sentences, { quizPossible: false });
   assert.equal(plan.steps[0].idle, true);
   assert.equal(plan.started, false);
-  assert.equal(plan.realTotal, 2, 'only new words + sentences count');
+  assert.equal(plan.realTotal, 3, 'only new words, sentences and conversation count');
   assert.equal(plan.realDone, 0);
 });
