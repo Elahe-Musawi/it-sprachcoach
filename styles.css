@@ -93,13 +93,15 @@ button, input, select { font: inherit; color: inherit; }
   background: conic-gradient(var(--good) calc(var(--p) * 1%), var(--line) 0);
   display: grid; place-items: center;
 }
-.ring span {
+.ring > span {
   width: 74px; height: 74px; border-radius: 50%;
   background: var(--panel);
   display: grid; place-items: center;
   font-size: 1.4rem; font-weight: 700;
 }
-.ring small { font-size: .8rem; color: var(--muted); }
+.ring small { font-size: .72rem; color: var(--muted); display: block; line-height: 1.2; }
+.ring > span { flex-direction: column; display: flex; align-items: center; justify-content: center; line-height: 1.1; }
+.tile b small { font-size: .8rem; color: var(--muted); font-weight: 400; }
 
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
 .tile {
@@ -246,6 +248,63 @@ button, input, select { font: inherit; color: inherit; }
 .rel-chip.status-new { background: var(--bg); color: inherit; }
 .home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
 .home-actions .big-btn { margin-bottom: 0; font-size: .95rem; padding: 14px 10px; }
+
+/* daily session */
+.session-btn { background: linear-gradient(135deg, var(--accent), #7048e8); font-size: 1.05rem; }
+.quiz-link { display: block; width: 100%; margin-bottom: 14px; }
+.stepper { list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.step {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+  background: var(--panel); border-radius: 12px; padding: 8px 4px; font-size: .78rem; line-height: 1.4;
+  border: 2px solid transparent; box-shadow: var(--shadow);
+}
+.step small { color: var(--muted); font-size: .7rem; }
+.step-icon { font-size: 1.2rem; }
+.step.current { border-color: var(--accent); }
+.step.done { opacity: .75; }
+.step.done .step-icon { color: var(--good); font-weight: 700; }
+.step.skipped { opacity: .5; }
+.step.idle { opacity: .5; box-shadow: none; }
+.summary-tiles { margin: 12px 0; }
+
+/* quiz */
+.quiz-progress { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; margin-bottom: 10px; font-size: .85rem; color: var(--muted); }
+.quiz-progress .bar { grid-column: auto; }
+.quiz-card .muted { margin-top: 0; }
+.quiz-prompt { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 10px 0 16px; flex-wrap: wrap; text-align: center; }
+.quiz-prompt .big { font-size: 1.6rem; font-weight: 700; }
+.quiz-prompt.sentence .big { font-size: 1.15rem; }
+.options { display: grid; gap: 8px; }
+.option {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: start;
+  background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer;
+}
+.sentence-options .option { direction: ltr; }
+.opt-key { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: .75rem; }
+.option.right { border-color: var(--good); background: #ebfbee; }
+.option.wrong { border-color: var(--again); background: #fff5f5; }
+@media (prefers-color-scheme: dark) {
+  .option.right { background: #1b3322; }
+  .option.wrong { background: #3a1c1c; }
+}
+.type-answer { display: flex; gap: 8px; }
+.type-answer input {
+  flex: 1; min-width: 0; padding: 12px; border-radius: 12px; border: 2px solid var(--line);
+  background: var(--bg); font-family: var(--font-lat); font-size: 1.05rem;
+}
+.type-answer input.right { border-color: var(--good); }
+.type-answer input.wrong { border-color: var(--again); }
+.feedback { margin-top: 12px; padding: 10px 12px; border-radius: 12px; }
+.feedback p { margin: .2rem 0; }
+.feedback.ok { background: #ebfbee; }
+.feedback.bad { background: #fff5f5; }
+@media (prefers-color-scheme: dark) {
+  .feedback.ok { background: #1b3322; }
+  .feedback.bad { background: #3a1c1c; }
+}
+.feedback .verdict { font-weight: 700; }
+.big-ring { width: 120px; height: 120px; margin: 0 auto 10px; }
+.big-ring > span { width: 98px; height: 98px; font-size: 1.8rem; }
 
 /* IT field chooser */
 .field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }

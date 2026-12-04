@@ -2,7 +2,7 @@ import { CATEGORIES } from '../data/schema.js';
 import { cardFrontHtml, cardBackHtml } from './render.js';
 import { renderStudy } from './study.js';
 
-export function renderFlashcards(root, ctx) {
+export function renderFlashcards(root, ctx, overrides = {}) {
   const { coach } = ctx;
   return renderStudy(root, ctx, {
     coach,
@@ -15,5 +15,6 @@ export function renderFlashcards(root, ctx) {
       status: coach.statusOf(entry.id),
     }),
     back: (entry) => cardBackHtml(entry, coach.related(entry.id)),
+    ...overrides,
   });
 }

@@ -1,10 +1,15 @@
 import { CATEGORIES } from '../data/schema.js';
 import { fa, faNum, esc } from './render.js';
+import { sessionPlan } from '../session.js';
+import { buildQuiz } from '../quiz.js';
 
 export function renderHome(root, { coach, sentenceCoach, navigate }) {
   const s = coach.stats();
   const ss = sentenceCoach.stats();
   const sentenceQueue = sentenceCoach.queue().length;
+  const plan = sessionPlan(coach, sentenceCoach, {
+    quizPossible: buildQuiz(coach.entries, sentenceCoach.entries, coach.progress).length > 0,
+  });
   const goalPct = Math.min(100, Math.round((s.newToday / s.dailyGoal) * 100));
   const queueSize = coach.queue().length;
   const hour = new Date(coach.clock()).getHours();
@@ -20,7 +25,7 @@ export function renderHome(root, { coach, sentenceCoach, navigate }) {
 
     <section class="panel goal">
       <div class="ring" style="--p:${goalPct}">
-        <span>${faNum(s.newToday)}<small>/${faNum(s.dailyGoal)}</small></span>
+        <span>${faNum(s.newToday)}<small>${fa(`از ${faNum(s.dailyGoal)}`)}</small></span>
       </div>
       <div class="goal-text">
         <h3>${fa('هدف امروز')}</h3>
@@ -30,6 +35,12 @@ export function renderHome(root, { coach, sentenceCoach, navigate }) {
       </div>
     </section>
 
+    <button class="primary big-btn session-btn" data-go="session">
+      ${plan.finished
+        ? fa('✅ جلسهٔ امروز انجام شد — مرور دوباره')
+        : fa(`▶️ ${plan.started ? 'ادامهٔ' : 'شروع'} جلسهٔ امروز (${faNum(plan.realTotal - plan.realDone)} مرحله مانده)`)}
+    </button>
+
     <div class="home-actions">
       <button class="primary big-btn" data-go="flashcards" ${queueSize ? '' : 'disabled'}>
         ${queueSize ? fa(`🗂️ لغت‌ها: ${faNum(s.due)} مرور، ${faNum(Math.max(0, queueSize - s.due))} دیگر`) : fa('🗂️ لغت‌ها انجام شد ✅')}
@@ -38,6 +49,8 @@ export function renderHome(root, { coach, sentenceCoach, navigate }) {
         ${sentenceQueue ? fa(`💬 جمله‌ها: ${faNum(ss.due)} مرور، ${faNum(Math.max(0, sentenceQueue - ss.due))} دیگر`) : fa('💬 جمله‌ها انجام شد ✅')}
       </button>
     </div>
+
+    <button class="secondary quiz-link" data-go="quiz">${fa('🎯 آزمون سریع')}</button>
 
     <section class="tiles">
       ${tile('سررسید مرور', s.due, 'due')}

@@ -28,6 +28,9 @@ const kindLabel = (kind, noun) => ({
  * @param {string} cfg.allLabel          label of the "all" filter option
  * @param {string} cfg.moreLabel         label of the "learn more" button
  * @param {string} cfg.noun              Persian noun for the cards (e.g. «لغت»)
+ * @param {Function} [cfg.queueFilter]   only cards matching this (daily session steps)
+ * @param {Function} [cfg.onEmpty]       called instead of the "all done" panel
+ * @param {boolean} [cfg.hideFilter]     hide the category drop-down
  */
 export function renderStudy(root, { navigate, params = {}, toast }, cfg) {
   const { coach } = cfg;
@@ -37,11 +40,11 @@ export function renderStudy(root, { navigate, params = {}, toast }, cfg) {
   let busy = false;
 
   function draw() {
-    const queue = coach.queue(group);
+    const queue = cfg.queueFilter ? coach.queue(group).filter(cfg.queueFilter) : coach.queue(group);
     current = queue[0] || null;
     flipped = false;
 
-    const filter = `
+    const filter = cfg.hideFilter ? `<p class="muted small">${fa(`در صف: ${faNum(queue.length)}`)}</p>` : `
       <div class="toolbar">
         <select id="cat" aria-label="Filter">
           <option value="">${esc(cfg.allLabel)}</option>
@@ -50,6 +53,10 @@ export function renderStudy(root, { navigate, params = {}, toast }, cfg) {
         <span class="muted">${fa(`در صف: ${faNum(queue.length)}`)}</span>
       </div>`;
 
+    if (!current && cfg.onEmpty) {
+      cfg.onEmpty();
+      return;
+    }
     if (!current) {
       const next = coach.nextDueAt();
       const nextText = next
@@ -136,6 +143,7 @@ export function renderStudy(root, { navigate, params = {}, toast }, cfg) {
 
   function bindFilter() {
     const sel = root.querySelector('#cat');
+    if (!sel) return;
     sel.onchange = () => { group = sel.value || null; draw(); };
   }
 

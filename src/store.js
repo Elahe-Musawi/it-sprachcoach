@@ -44,6 +44,10 @@ export class MemoryStore {
     this.progress.set(state.id, { ...state });
     this.history.push({ ...entry, hid: this.nextId++ });
   }
+  /** History entry without a card state change (e.g. "quiz finished"). */
+  async addEvent(entry) {
+    this.history.push({ ...entry, hid: this.nextId++ });
+  }
   async deleteProgress(id) {
     this.progress.delete(id);
   }
@@ -130,6 +134,12 @@ export class IndexedDBStore {
     // one transaction: either both are saved or nothing is
     const tx = this.db.transaction(['progress', 'history'], 'readwrite');
     tx.objectStore('progress').put(state);
+    const { hid, ...rest } = entry;
+    tx.objectStore('history').add(rest);
+    await done(tx);
+  }
+  async addEvent(entry) {
+    const tx = this.db.transaction('history', 'readwrite');
     const { hid, ...rest } = entry;
     tx.objectStore('history').add(rest);
     await done(tx);
