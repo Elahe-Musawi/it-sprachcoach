@@ -1,0 +1,12 @@
+{
+  "name": "it-sprachcoach",
+  "version": "0.1.0",
+  "description": "German & English for IT professionals – a Persian-friendly spaced-repetition PWA",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python3 -m http.server 8080"
+  },
+  "license": "MIT"
+}

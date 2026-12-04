@@ -1,0 +1,63 @@
+import { CATEGORIES } from '../data/schema.js';
+import { fa, faNum, esc } from './render.js';
+
+export function renderHome(root, { coach, navigate }) {
+  const s = coach.stats();
+  const goalPct = Math.min(100, Math.round((s.newToday / s.dailyGoal) * 100));
+  const queueSize = coach.queue().length;
+  const hour = new Date(coach.clock()).getHours();
+  const greet = hour < 11 ? 'صبح بخیر' : hour < 17 ? 'روز بخیر' : 'عصر بخیر';
+
+  root.innerHTML = `
+    <header class="page-head">
+      <p class="greet">${fa(greet)} — <span dir="ltr" lang="de">Guten ${hour < 11 ? 'Morgen' : hour < 17 ? 'Tag' : 'Abend'}!</span></p>
+      <h1>${fa('آلمانی برای کار در IT')}</h1>
+    </header>
+
+    <section class="panel goal">
+      <div class="ring" style="--p:${goalPct}">
+        <span>${faNum(s.newToday)}<small>/${faNum(s.dailyGoal)}</small></span>
+      </div>
+      <div class="goal-text">
+        <h3>${fa('هدف امروز')}</h3>
+        <p>${fa(s.goalReached ? 'هدف لغت‌های جدید امروز انجام شد! 🎉' : `${faNum(s.dailyGoal - s.newToday)} لغت جدید تا هدف امروز`)}</p>
+        <p class="muted">${fa(`🔥 ${faNum(s.streak)} روز پشت‌سرهم`)}</p>
+      </div>
+    </section>
+
+    <button class="primary big-btn" data-go="flashcards" ${queueSize ? '' : 'disabled'}>
+      ${queueSize ? fa(`شروع یادگیری: ${faNum(s.due)} مرور، ${faNum(Math.max(0, queueSize - s.due))} کارت دیگر`) : fa('برای امروز همه‌چیز انجام شد ✅')}
+    </button>
+
+    <section class="tiles">
+      ${tile('سررسید مرور', s.due, 'due')}
+      ${tile('در حال یادگیری', s.learning, 'learning')}
+      ${tile('بلدم', s.known, 'known')}
+      ${tile('سخت', s.difficult, 'difficult')}
+    </section>
+
+    <section class="panel">
+      <h3>${fa('دسته‌ها')}</h3>
+      <ul class="cat-list">
+        ${CATEGORIES.map((c) => {
+          const cs = s.categories[c.id] || { total: 0, started: 0, known: 0 };
+          const pct = cs.total ? Math.round((cs.started / cs.total) * 100) : 0;
+          return `<li>
+            <button class="cat-row" data-go="flashcards" data-cat="${esc(c.id)}">
+              <span class="cat-icon">${c.icon}</span>
+              <span class="cat-names">${fa(c.fa)}<small dir="ltr" lang="de">${esc(c.de)}</small></span>
+              <span class="cat-count">${fa(`${faNum(cs.started)} از ${faNum(cs.total)}`)}</span>
+              <span class="bar"><i style="width:${pct}%"></i></span>
+            </button>
+          </li>`;
+        }).join('')}
+      </ul>
+    </section>`;
+
+  root.querySelectorAll('[data-go]').forEach((b) =>
+    b.addEventListener('click', () => navigate(b.dataset.go, { cat: b.dataset.cat || null })));
+}
+
+function tile(label, value, cls) {
+  return `<div class="tile ${cls}"><b>${faNum(value)}</b>${fa(label)}</div>`;
+}
