@@ -70,7 +70,7 @@ export function renderSettings(root, { coach, sentenceCoach, toast, rerender }) 
       <button class="danger-btn" id="resetAll">${fa('پاک کردن همهٔ پیشرفت‌ها')}</button>
     </section>
 
-    <p class="muted small center" dir="ltr">IT SprachCoach · v0.4.0 · ${coach.entries.length} Wörter · ${sentenceCount} Sätze</p>`;
+    <p class="muted small center" dir="ltr">IT SprachCoach · v0.5.0 · ${coach.entries.length} Wörter · ${sentenceCount} Sätze</p>`;
 
   const $ = (id) => root.querySelector(id);
 

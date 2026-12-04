@@ -31,7 +31,7 @@
 ## Phase 3 – Professional Communication
 
 - ✅ [T-17 – Workplace conversation simulator (offline)](tickets/T-17.md)
-- ⬜ [T-18 – Free-text answer correction](tickets/T-18.md)
+- ✅ [T-18 – Free-text answer correction](tickets/T-18.md)
 
 ## Phase 4 – Online & AI (Gemini)
 
