@@ -5,10 +5,11 @@
 
 یک وب‌اپ قابل نصب (PWA) است: روی آیفون از Safari به صفحهٔ اصلی اضافه می‌شود، مثل یک اپ معمولی باز می‌شود و **بدون اینترنت** کار می‌کند. کل پروژه بدون Mac، روی Linux، ساخته می‌شود.
 
-## ویژگی‌ها (فاز ۱)
+## ویژگی‌ها
 
 - ۲۰۶ لغت و عبارت دست‌چین‌شده در ۱۴ حوزهٔ کاری IT: آلمانی، انگلیسی، فارسی، توضیح فارسی، مثال واقعی از محیط کار، گرامر، سطح CEFR و واژه‌های مرتبط
 - **حوزهٔ کاری من:** در تنظیمات حوزه‌هایتان را انتخاب کنید (مثلاً دواپس و کلاد) تا لغت‌های همان حوزه زودتر بیایند
+- **۴۸ جملهٔ کامل محیط کار** در ۸ موقعیت (Daily، سؤال پرسیدن، گزارش باگ، Code Review، جلسه، ایمیل، دیپلوی، زندگی روزمرهٔ دفتر)، با ترجمه، کاربرد، کلمه‌های مهم، گرامر به فارسی ساده و تلفظ
 - فلش‌کارت دوطرفه با انیمیشن و چهار دکمهٔ Again / Hard / Good / Easy
 - الگوریتم تکرار فاصله‌دار **SM-2** با وضعیت‌های New / Learning / Review / Known / Difficult
 - لغت‌های جدید بر اساس لغت‌هایی که قبلاً یاد گرفته‌اید انتخاب می‌شوند
@@ -26,7 +27,7 @@ sudo pacman -S --needed git nodejs python
 git clone https://github.com/<USERNAME>/it-sprachcoach.git
 cd it-sprachcoach
 npm start          # → http://localhost:8080
-npm test           # 42 Unit-Tests
+npm test           # 53 Unit-Tests
 ```
 
 ## انتشار روی GitHub Pages (رایگان)
@@ -62,8 +63,8 @@ gh repo create it-sprachcoach --public --source=. --push
 
 | فاز | موضوع | وضعیت |
 |---|---|---|
-| 1 | MVP: فلش‌کارت، SM-2، ذخیره‌سازی، داشبورد، تلفظ، آفلاین، حوزه‌های کاری IT (T-23) | ✅ T-01 تا T-12 (T-10 و T-12 بعد از انتشار روی آیفون بررسی شوند) |
-| 2 | جمله‌ها، مسیر یادگیری مرتبط، جلسهٔ روزانه، آزمون | ⬜ T-13 تا T-16 |
+| 1 | MVP: فلش‌کارت، SM-2، ذخیره‌سازی، داشبورد، تلفظ، آفلاین، حوزه‌های کاری IT | ✅ T-01 تا T-12، T-23 |
+| 2 | جمله‌ها ✅ (T-13)، مسیر یادگیری مرتبط، جلسهٔ روزانه، آزمون | 🔄 T-13 انجام شد، T-14 تا T-16 |
 | 3 | شبیه‌ساز مکالمهٔ محیط کار، تصحیح جمله | ⬜ T-17، T-18 |
 | 4 | Gemini (لغت تازه، مکالمه)، همگام‌سازی ابری | ⬜ T-19 تا T-22 |
 
@@ -78,13 +79,15 @@ src/
   queue.js        what to study next, related-word graph, new-word ordering
   stats.js        dashboard statistics from real history
   store.js        IndexedDBStore (app) + MemoryStore (tests), backup format
-  coach.js        service layer used by the UI
+  coach.js        service layer used by the UI (one Coach per deck: words, sentences)
   tts.js          Web Speech API (German / English voices)
   data/schema.js  vocabulary model, categories, validation (also for future AI words)
   data/vocab.js   curated core vocabulary
   data/vocab-fields.js  field vocabulary: cloud, networking, security, databases, web, agile, support
-  views/          home, flashcards, progress, settings (+ render.js pure HTML helpers)
-tests/            node:test – SRS, persistence, vocabulary relations, RTL rendering
+  data/sentences.js     workplace sentences by situation, linked to vocabulary via wordIds
+  views/          home, flashcards, sentences, progress, settings
+                  (study.js = shared flip-card screen, render.js = pure HTML helpers)
+tests/            node:test – SRS, persistence, vocabulary relations, sentences, RTL rendering
 docs/             roadmap and tickets
 ```
 

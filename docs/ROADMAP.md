@@ -16,14 +16,14 @@
 - ✅ [T-07 – Home dashboard with real statistics](tickets/T-07.md)
 - ✅ [T-08 – Progress screen](tickets/T-08.md)
 - ✅ [T-09 – Settings + backup export/import](tickets/T-09.md)
-- 🟡 [T-10 – Text-to-speech (German & English)](tickets/T-10.md)
+- ✅ [T-10 – Text-to-speech (German & English)](tickets/T-10.md)
 - ✅ [T-11 – Offline support (service worker)](tickets/T-11.md)
-- 🟡 [T-12 – CI tests + GitHub Pages deployment](tickets/T-12.md)
+- ✅ [T-12 – CI tests + GitHub Pages deployment](tickets/T-12.md)
 - ✅ [T-23 – IT work fields + 'my fields' setting](tickets/T-23.md)
 
 ## Phase 2 – Learning Experience
 
-- ⬜ [T-13 – Sentence learning mode](tickets/T-13.md)
+- ✅ [T-13 – Sentence learning mode](tickets/T-13.md)
 - ⬜ [T-14 – Related-vocabulary learning path](tickets/T-14.md)
 - ⬜ [T-15 – Daily learning session](tickets/T-15.md)
 - ⬜ [T-16 – Quiz / knowledge test](tickets/T-16.md)

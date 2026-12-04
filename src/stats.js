@@ -1,7 +1,7 @@
 // All statistics are computed from real stored progress + review history.
 import { statusOf, isDue, dayKey, startOfDay, DAY } from './srs.js';
 
-export function computeStats(entries, progress, history, { now, dailyGoal = 10 } = {}) {
+export function computeStats(entries, progress, history, { now, dailyGoal = 10, activityHistory = history } = {}) {
   const counts = { new: 0, learning: 0, review: 0, known: 0, difficult: 0 };
   let due = 0;
   for (const e of entries) {
@@ -15,9 +15,9 @@ export function computeStats(entries, progress, history, { now, dailyGoal = 10 }
   const reviewsToday = history.filter((h) => dayKey(h.at) === today);
   const newToday = reviewsToday.filter((h) => h.wasNew).length;
 
-  // activity per day (all history)
+  // activity per day (all practice, also other decks)
   const perDay = new Map();
-  for (const h of history) {
+  for (const h of activityHistory) {
     const k = dayKey(h.at);
     perDay.set(k, (perDay.get(k) || 0) + 1);
   }

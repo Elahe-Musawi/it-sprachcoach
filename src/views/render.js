@@ -2,6 +2,7 @@
 // Persian text is always rendered with dir="rtl" lang="fa",
 // German/English text always with dir="ltr" and its own lang.
 import { CATEGORIES, POS_FA } from '../data/schema.js';
+import { SITUATIONS } from '../data/sentences.js';
 
 export function esc(s) {
   return String(s ?? '')
@@ -92,4 +93,56 @@ export function cardBackHtml(entry, related = []) {
       ${grammarNote}
     </section>
     ${rel}`;
+}
+
+// ───────────── Sentences ─────────────
+
+export function situationOf(id) {
+  return SITUATIONS.find((c) => c.id === id);
+}
+
+export function sentenceFrontHtml(s, { showEnglish = true, status = 'new' } = {}) {
+  const sit = situationOf(s.category);
+  return `
+    <div class="card-meta">
+      <span class="chip">${sit.icon} ${fa(sit.fa)}</span>
+      <span class="chip level" dir="ltr">${esc(s.level)}</span>
+      <span class="chip status-${status}">${fa(STATUS_FA[status])}</span>
+    </div>
+    <div class="card-sentence">${de(s.de, 'sentence')}</div>
+    ${showEnglish ? `<div class="card-en">${en(s.en)}</div>` : ''}
+    <div class="card-actions">${speakButton(s.de, 'de-DE', 'Satz anhören')}</div>
+    <p class="hint">${fa('اول خودت معنی را حدس بزن، بعد روی کارت بزن')}</p>`;
+}
+
+export function sentenceBackHtml(s, { words = [], wordStatus = () => 'new' } = {}) {
+  const vocab = words.length
+    ? `<section class="block">
+         <h4>${fa('لغت‌های این جمله')}</h4>
+         <div class="related">${words
+           .map((w) => `<span class="rel-chip status-${wordStatus(w.id)}">${de(w.de)} <small>${fa(w.fa)}</small></span>`)
+           .join('')}</div>
+       </section>`
+    : '';
+  return `
+    <div class="back-head">
+      <p class="back-sentence">${de(s.de)} ${speakButton(s.de, 'de-DE', 'Satz anhören')}</p>
+      <div class="back-fa">${fa(s.fa, 'big-sentence')}</div>
+      <div class="back-en">${en(s.en)}</div>
+    </div>
+    <section class="block">
+      <h4>${fa('کجا استفاده می‌شود؟')}</h4>
+      <p>${fa(s.contextFa)}</p>
+    </section>
+    <section class="block">
+      <h4>${fa('کلمه‌های مهم')}</h4>
+      <ul class="key-words">${s.keyWords
+        .map(([d, f]) => `<li>${de(d)} <span class="kw-sep">←</span> ${fa(f)}</li>`)
+        .join('')}</ul>
+    </section>
+    <section class="block">
+      <h4>${fa('گرامر به زبان ساده')}</h4>
+      <p>${fa(s.grammarFa)}</p>
+    </section>
+    ${vocab}`;
 }

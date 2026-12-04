@@ -1,12 +1,14 @@
 import { CATEGORIES } from '../data/schema.js';
+import { SITUATIONS } from '../data/sentences.js';
 import { fa, de, faNum, esc, STATUS_FA } from './render.js';
 
-export function renderProgress(root, { coach, toast }) {
+export function renderProgress(root, { coach, sentenceCoach, toast }) {
   let query = '';
   let statusFilter = '';
 
   function draw() {
     const s = coach.stats();
+    const ss = sentenceCoach.stats();
     const max = Math.max(1, ...s.week.map((d) => d.count));
     const dayName = (ts) => new Date(ts).toLocaleDateString('fa-IR', { weekday: 'short' });
 
@@ -42,9 +44,23 @@ export function renderProgress(root, { coach, toast }) {
       </section>
 
       <section class="panel">
-        <h3>${fa('پیشرفت هر دسته')}</h3>
+        <h3>${fa('پیشرفت لغت‌ها در هر حوزه')}</h3>
         ${CATEGORIES.map((c) => {
           const cs = s.categories[c.id];
+          const started = Math.round((cs.started / cs.total) * 100);
+          const known = Math.round((cs.known / cs.total) * 100);
+          return `<div class="cat-progress">
+            <div class="row">${c.icon} ${fa(c.fa)} <span class="muted">${fa(`${faNum(cs.known)} بلدم، ${faNum(cs.started)} شروع‌شده (از ${faNum(cs.total)})`)}</span></div>
+            <div class="bar two"><i class="started" style="width:${started}%"></i><i class="known" style="width:${known}%"></i></div>
+          </div>`;
+        }).join('')}
+      </section>
+
+      <section class="panel">
+        <h3>${fa('جمله‌ها')}</h3>
+        <p class="muted">${fa(`${faNum(ss.started)} از ${faNum(ss.total)} جمله شروع شده، ${faNum(ss.known)} جمله را بلدی، ${faNum(ss.due)} جمله برای مرور`)}</p>
+        ${SITUATIONS.map((c) => {
+          const cs = ss.categories[c.id];
           const started = Math.round((cs.started / cs.total) * 100);
           const known = Math.round((cs.known / cs.total) * 100);
           return `<div class="cat-progress">
