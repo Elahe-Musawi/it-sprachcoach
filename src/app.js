@@ -7,6 +7,8 @@ import { speak } from './tts.js';
 import { renderHome } from './views/home.js';
 import { renderFlashcards } from './views/flashcards.js';
 import { renderSentences } from './views/sentences.js';
+import { renderSession } from './views/session.js';
+import { renderQuiz } from './views/quiz.js';
 import { renderProgress } from './views/progress.js';
 import { renderSettings } from './views/settings.js';
 
@@ -14,6 +16,8 @@ const ROUTES = {
   home: renderHome,
   flashcards: renderFlashcards,
   sentences: renderSentences,
+  session: renderSession,
+  quiz: renderQuiz,
   progress: renderProgress,
   settings: renderSettings,
 };
