@@ -128,6 +128,48 @@ export class Coach {
     return next;
   }
 
+  /** Number of cards of this deck that are due now (reviews + learning steps). */
+  dueCount() {
+    const now = this.clock();
+    let n = 0;
+    for (const e of this.entries) {
+      const p = this.progress.get(e.id);
+      if (p && p.phase !== 'new' && p.due <= now) n++;
+    }
+    return n;
+  }
+
+  /** Cards in a learning step that come back within `ms` (default 20 min). */
+  learningSoon(ms = 20 * 60 * 1000) {
+    const limit = this.clock() + ms;
+    let n = 0;
+    for (const e of this.entries) {
+      const p = this.progress.get(e.id);
+      if (p && p.phase === 'learning' && p.due <= limit) n++;
+    }
+    return n;
+  }
+
+  /** New cards still allowed today (daily goal minus new cards already started). */
+  newLeftToday() {
+    const unseen = this.entries.filter((e) => !this.progress.has(e.id) || this.progress.get(e.id).phase === 'new').length;
+    return Math.min(unseen, Math.max(0, this.dailyGoal + this.bonusNew - this.newSeenToday()));
+  }
+
+  /** Saves a history event that does not change any card (e.g. a finished quiz). */
+  async addEvent(event) {
+    const entry = { ...event, at: event.at ?? this.clock() };
+    await this.store.addEvent(entry);
+    this.history.push(entry);
+    return entry;
+  }
+
+  /** Events of one kind from today (e.g. 'quiz'). */
+  eventsToday(deck) {
+    const today = dayKey(this.clock());
+    return this.history.filter((h) => h.deck === deck && dayKey(h.at) === today);
+  }
+
   /** Manually reset one card to "new". The review history is kept. */
   async resetWord(id) {
     await this.store.deleteProgress(id);

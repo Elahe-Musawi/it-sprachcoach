@@ -2,7 +2,7 @@ import { SITUATIONS } from '../data/sentences.js';
 import { sentenceFrontHtml, sentenceBackHtml } from './render.js';
 import { renderStudy } from './study.js';
 
-export function renderSentences(root, ctx) {
+export function renderSentences(root, ctx, overrides = {}) {
   const { sentenceCoach: coach, coach: wordCoach } = ctx;
   return renderStudy(root, ctx, {
     coach,
@@ -20,5 +20,6 @@ export function renderSentences(root, ctx) {
       words: s.wordIds.map((id) => wordCoach.byId.get(id)).filter(Boolean),
       wordStatus: (id) => wordCoach.statusOf(id),
     }),
+    ...overrides,
   });
 }

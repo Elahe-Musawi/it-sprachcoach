@@ -10,6 +10,8 @@
 - ۲۰۶ لغت و عبارت دست‌چین‌شده در ۱۴ حوزهٔ کاری IT: آلمانی، انگلیسی، فارسی، توضیح فارسی، مثال واقعی از محیط کار، گرامر، سطح CEFR و واژه‌های مرتبط
 - **حوزهٔ کاری من:** در تنظیمات حوزه‌هایتان را انتخاب کنید (مثلاً دواپس و کلاد) تا لغت‌های همان حوزه زودتر بیایند
 - **۴۸ جملهٔ کامل محیط کار** در ۸ موقعیت (Daily، سؤال پرسیدن، گزارش باگ، Code Review، جلسه، ایمیل، دیپلوی، زندگی روزمرهٔ دفتر)، با ترجمه، کاربرد، کلمه‌های مهم، گرامر به فارسی ساده و تلفظ
+- **جلسهٔ روزانه:** مرور ← لغت جدید ← جمله‌ها ← آزمون کوتاه ← خلاصه. وسط کار می‌شود اپ را بست و بعداً ادامه داد
+- **آزمون:** چندگزینه‌ای، تایپ لغت آلمانی و انتخاب جملهٔ درست. لغت‌های سخت بیشتر پرسیده می‌شوند و جواب غلط کارت را برای مرور زودتر برمی‌گرداند
 - فلش‌کارت دوطرفه با انیمیشن و چهار دکمهٔ Again / Hard / Good / Easy
 - الگوریتم تکرار فاصله‌دار **SM-2** با وضعیت‌های New / Learning / Review / Known / Difficult
 - لغت‌های جدید بر اساس لغت‌هایی که قبلاً یاد گرفته‌اید انتخاب می‌شوند
@@ -27,7 +29,7 @@ sudo pacman -S --needed git nodejs python
 git clone https://github.com/<USERNAME>/it-sprachcoach.git
 cd it-sprachcoach
 npm start          # → http://localhost:8080
-npm test           # 53 Unit-Tests
+npm test           # 71 Unit-Tests
 ```
 
 ## انتشار روی GitHub Pages (رایگان)
@@ -64,7 +66,7 @@ gh repo create it-sprachcoach --public --source=. --push
 | فاز | موضوع | وضعیت |
 |---|---|---|
 | 1 | MVP: فلش‌کارت، SM-2، ذخیره‌سازی، داشبورد، تلفظ، آفلاین، حوزه‌های کاری IT | ✅ T-01 تا T-12، T-23 |
-| 2 | جمله‌ها ✅ (T-13)، مسیر یادگیری مرتبط، جلسهٔ روزانه، آزمون | 🔄 T-13 انجام شد، T-14 تا T-16 |
+| 2 | جمله‌ها، جلسهٔ روزانه، آزمون، مسیر یادگیری مرتبط | ✅ T-13، T-15، T-16 · ⬜ T-14 |
 | 3 | شبیه‌ساز مکالمهٔ محیط کار، تصحیح جمله | ⬜ T-17، T-18 |
 | 4 | Gemini (لغت تازه، مکالمه)، همگام‌سازی ابری | ⬜ T-19 تا T-22 |
 
@@ -81,13 +83,15 @@ src/
   store.js        IndexedDBStore (app) + MemoryStore (tests), backup format
   coach.js        service layer used by the UI (one Coach per deck: words, sentences)
   tts.js          Web Speech API (German / English voices)
+  quiz.js         quiz questions, typed-answer checking, recording results
+  session.js      daily session plan (computed from stored data)
   data/schema.js  vocabulary model, categories, validation (also for future AI words)
   data/vocab.js   curated core vocabulary
   data/vocab-fields.js  field vocabulary: cloud, networking, security, databases, web, agile, support
   data/sentences.js     workplace sentences by situation, linked to vocabulary via wordIds
-  views/          home, flashcards, sentences, progress, settings
+  views/          home, session, flashcards, sentences, quiz, progress, settings
                   (study.js = shared flip-card screen, render.js = pure HTML helpers)
-tests/            node:test – SRS, persistence, vocabulary relations, sentences, RTL rendering
+tests/            node:test – SRS, persistence, vocabulary, sentences, quiz, session, RTL, offline cache
 docs/             roadmap and tickets
 ```
 
