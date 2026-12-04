@@ -24,13 +24,13 @@
 ## Phase 2 – Learning Experience
 
 - ✅ [T-13 – Sentence learning mode](tickets/T-13.md)
-- ⬜ [T-14 – Related-vocabulary learning path](tickets/T-14.md)
+- ✅ [T-14 – Related-vocabulary learning path](tickets/T-14.md)
 - ✅ [T-15 – Daily learning session](tickets/T-15.md)
 - ✅ [T-16 – Quiz / knowledge test](tickets/T-16.md)
 
 ## Phase 3 – Professional Communication
 
-- ⬜ [T-17 – Workplace conversation simulator (offline)](tickets/T-17.md)
+- ✅ [T-17 – Workplace conversation simulator (offline)](tickets/T-17.md)
 - ⬜ [T-18 – Free-text answer correction](tickets/T-18.md)
 
 ## Phase 4 – Online & AI (Gemini)

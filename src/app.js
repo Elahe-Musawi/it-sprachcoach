@@ -9,6 +9,7 @@ import { renderFlashcards } from './views/flashcards.js';
 import { renderSentences } from './views/sentences.js';
 import { renderSession } from './views/session.js';
 import { renderQuiz } from './views/quiz.js';
+import { renderConversations } from './views/conversations.js';
 import { renderProgress } from './views/progress.js';
 import { renderSettings } from './views/settings.js';
 
@@ -18,6 +19,7 @@ const ROUTES = {
   sentences: renderSentences,
   session: renderSession,
   quiz: renderQuiz,
+  conversations: renderConversations,
   progress: renderProgress,
   settings: renderSettings,
 };

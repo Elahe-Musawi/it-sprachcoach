@@ -1,4 +1,5 @@
-// Daily learning session (T-15): reviews → new words → sentences → quiz.
+// Daily learning session (T-15): reviews → new words → sentences →
+// conversation (T-17) → quiz.
 // The plan is computed from the real stored data every time, so a session can
 // be interrupted and continued later, and it adapts to what is due today.
 
@@ -6,6 +7,7 @@ export const SESSION_STEPS = [
   { id: 'review', fa: 'مرور لغت‌ها', icon: '🔁' },
   { id: 'new', fa: 'لغت‌های جدید', icon: '✨' },
   { id: 'sentences', fa: 'جمله‌ها', icon: '💬' },
+  { id: 'conversation', fa: 'مکالمه', icon: '🗣️' },
   { id: 'quiz', fa: 'آزمون کوتاه', icon: '🎯' },
 ];
 
@@ -44,6 +46,10 @@ export function sessionPlan(words, sentences, { skipped = new Set(), quizPossibl
   by.sentences.count = sentenceCount;
   by.sentences.done = sentenceCount === 0 && sentences.learningSoon() === 0;
 
+  const talked = words.eventsToday('dialogue').length > 0;
+  by.conversation.count = talked ? 0 : 1;
+  by.conversation.done = talked;
+
   by.quiz.count = quizDone ? 0 : 1;
   by.quiz.done = quizDone || !quizPossible;
   by.quiz.unavailable = !quizPossible && !quizDone;
@@ -66,6 +72,7 @@ export function sessionPlan(words, sentences, { skipped = new Set(), quizPossibl
 /** What was practised today (for the session summary). */
 export function todaySummary(words, sentences) {
   const quiz = words.eventsToday('quiz').at(-1) || null;
+  const dialogue = words.eventsToday('dialogue').at(-1) || null;
   const reviewsToday = (c) => c.deckHistory().filter((h) => !h.wasNew && sameDay(h.at, c.clock())).length;
   return {
     newWords: words.newSeenToday(),
@@ -73,6 +80,7 @@ export function todaySummary(words, sentences) {
     newSentences: sentences.newSeenToday(),
     sentenceReviews: reviewsToday(sentences),
     quiz: quiz ? { correct: quiz.correct, total: quiz.total } : null,
+    dialogue: dialogue ? { id: dialogue.dialogueId, score: dialogue.score, max: dialogue.max } : null,
   };
 }
 
