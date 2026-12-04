@@ -1,14 +1,23 @@
 // Vocabulary data model. AI-generated words (Phase 4) must use the same shape,
 // with source: 'ai' so they can be reviewed before they enter the study queue.
 
+// Categories = IT work fields. `field: true` marks a specialisation the user
+// can choose in Settings ("my fields"); the others are useful for everyone.
 export const CATEGORIES = [
-  { id: 'fundamentals', de: 'IT-Grundlagen', en: 'IT Fundamentals', fa: 'مفاهیم پایهٔ IT', icon: '💻' },
-  { id: 'development', de: 'Softwareentwicklung', en: 'Software Development', fa: 'توسعهٔ نرم‌افزار', icon: '🧩' },
-  { id: 'git', de: 'Git & GitHub', en: 'Git & GitHub', fa: 'گیت و گیت‌هاب', icon: '🌿' },
-  { id: 'testing', de: 'Softwaretests', en: 'Software Testing', fa: 'تست نرم‌افزار', icon: '🧪' },
-  { id: 'devops', de: 'DevOps & Deployment', en: 'DevOps & Deployment', fa: 'دواپس و استقرار', icon: '🚀' },
-  { id: 'workplace', de: 'Kommunikation im Team', en: 'Workplace Communication', fa: 'ارتباط در محیط کار', icon: '💬' },
-  { id: 'general', de: 'Allgemeiner Wortschatz', en: 'General Vocabulary', fa: 'واژه‌های عمومی کار', icon: '📚' },
+  { id: 'fundamentals', field: false, de: 'IT-Grundlagen', en: 'IT Fundamentals', fa: 'مفاهیم پایهٔ IT', icon: '💻' },
+  { id: 'programming', field: true, de: 'Programmierung', en: 'Programming', fa: 'برنامه‌نویسی', icon: '🧩' },
+  { id: 'web', field: true, de: 'Web & Frontend', en: 'Web & Frontend', fa: 'وب و فرانت‌اند', icon: '🌐' },
+  { id: 'databases', field: true, de: 'Datenbanken & Daten', en: 'Databases & Data', fa: 'پایگاه داده و داده', icon: '🗄️' },
+  { id: 'git', field: true, de: 'Git & Versionskontrolle', en: 'Git & Version Control', fa: 'گیت و کنترل نسخه', icon: '🌿' },
+  { id: 'testing', field: true, de: 'Testing & QA', en: 'Testing & QA', fa: 'تست و تضمین کیفیت', icon: '🧪' },
+  { id: 'devops', field: true, de: 'DevOps & CI/CD', en: 'DevOps & CI/CD', fa: 'دواپس و CI/CD', icon: '🚀' },
+  { id: 'cloud', field: true, de: 'Cloud & Infrastruktur', en: 'Cloud & Infrastructure', fa: 'کلاد و زیرساخت', icon: '☁️' },
+  { id: 'networking', field: true, de: 'Netzwerke', en: 'Networking', fa: 'شبکه', icon: '📡' },
+  { id: 'security', field: true, de: 'IT-Sicherheit', en: 'IT Security', fa: 'امنیت IT', icon: '🔒' },
+  { id: 'agile', field: true, de: 'Agile & Projektmanagement', en: 'Agile & Project Management', fa: 'اجایل و مدیریت پروژه', icon: '📋' },
+  { id: 'support', field: true, de: 'IT-Support', en: 'IT Support', fa: 'پشتیبانی IT', icon: '🛠️' },
+  { id: 'workplace', field: false, de: 'Kommunikation im Team', en: 'Workplace Communication', fa: 'ارتباط در محیط کار', icon: '💬' },
+  { id: 'general', field: false, de: 'Allgemeiner Wortschatz', en: 'General Vocabulary', fa: 'واژه‌های عمومی کار', icon: '📚' },
 ];
 
 export const LEVELS = ['A2', 'B1', 'B2', 'C1'];

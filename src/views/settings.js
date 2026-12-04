@@ -1,4 +1,5 @@
-import { fa, faNum } from './render.js';
+import { fa, faNum, esc } from './render.js';
+import { CATEGORIES } from '../data/schema.js';
 import { speak, ttsAvailable, findVoice } from '../tts.js';
 
 export function renderSettings(root, { coach, toast, rerender }) {
@@ -6,8 +7,23 @@ export function renderSettings(root, { coach, toast, rerender }) {
   const deVoice = findVoice('de-DE');
   const enVoice = findVoice('en-US');
 
+  const fields = new Set(s.fields || []);
   root.innerHTML = `
     <header class="page-head"><h1>${fa('تنظیمات')}</h1></header>
+
+    <section class="panel form" id="fields-panel">
+      <h3>${fa('حوزهٔ کاری من در IT')}</h3>
+      <p class="muted small">${fa('لغت‌های جدیدِ حوزه‌هایی که انتخاب می‌کنید زودتر نمایش داده می‌شوند. لغت‌های پایه و ارتباط در محیط کار برای همه نمایش داده می‌شوند.')}</p>
+      <div class="field-grid">
+        ${CATEGORIES.filter((c) => c.field).map((c) => `
+          <label class="field-chip ${fields.has(c.id) ? 'on' : ''}">
+            <input type="checkbox" value="${c.id}" ${fields.has(c.id) ? 'checked' : ''}>
+            <span class="field-icon">${c.icon}</span>
+            ${fa(c.fa)}
+            <small dir="ltr" lang="de">${esc(c.de)}</small>
+          </label>`).join('')}
+      </div>
+    </section>
 
     <section class="panel form">
       <label>${fa('هدف روزانه (تعداد لغت جدید)')}
@@ -53,6 +69,15 @@ export function renderSettings(root, { coach, toast, rerender }) {
     <p class="muted small center" dir="ltr">IT SprachCoach · v0.1.0 · ${coach.entries.length} Wörter</p>`;
 
   const $ = (id) => root.querySelector(id);
+
+  root.querySelectorAll('.field-chip input').forEach((cb) => {
+    cb.onchange = async () => {
+      cb.closest('.field-chip').classList.toggle('on', cb.checked);
+      const chosen = [...root.querySelectorAll('.field-chip input:checked')].map((x) => x.value);
+      await coach.updateSettings({ fields: chosen });
+      toast('ذخیره شد');
+    };
+  });
 
   $('#goal').onchange = async (e) => {
     const v = Math.min(50, Math.max(1, Math.round(Number(e.target.value) || 10)));

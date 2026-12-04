@@ -7,6 +7,8 @@ export function renderHome(root, { coach, navigate }) {
   const queueSize = coach.queue().length;
   const hour = new Date(coach.clock()).getHours();
   const greet = hour < 11 ? 'صبح بخیر' : hour < 17 ? 'روز بخیر' : 'عصر بخیر';
+  const mine = new Set(coach.settings.fields || []);
+  const sorted = [...CATEGORIES].sort((a, b) => mine.has(b.id) - mine.has(a.id));
 
   root.innerHTML = `
     <header class="page-head">
@@ -36,16 +38,18 @@ export function renderHome(root, { coach, navigate }) {
       ${tile('سخت', s.difficult, 'difficult')}
     </section>
 
+    ${mine.size ? '' : `<a class="secondary pick-fields" href="#/settings">${fa('🎯 حوزهٔ کاری‌ات را انتخاب کن (برنامه‌نویسی، دواپس، کلاد، …)')}</a>`}
+
     <section class="panel">
-      <h3>${fa('دسته‌ها')}</h3>
+      <h3>${fa('حوزه‌های IT')}</h3>
       <ul class="cat-list">
-        ${CATEGORIES.map((c) => {
+        ${sorted.map((c) => {
           const cs = s.categories[c.id] || { total: 0, started: 0, known: 0 };
           const pct = cs.total ? Math.round((cs.started / cs.total) * 100) : 0;
           return `<li>
             <button class="cat-row" data-go="flashcards" data-cat="${esc(c.id)}">
               <span class="cat-icon">${c.icon}</span>
-              <span class="cat-names">${fa(c.fa)}<small dir="ltr" lang="de">${esc(c.de)}</small></span>
+              <span class="cat-names">${fa(c.fa)}${mine.has(c.id) ? `<span class="mine-badge">${fa('★ حوزهٔ من')}</span>` : ''}<small dir="ltr" lang="de">${esc(c.de)}</small></span>
               <span class="cat-count">${fa(`${faNum(cs.started)} از ${faNum(cs.total)}`)}</span>
               <span class="bar"><i style="width:${pct}%"></i></span>
             </button>
