@@ -53,3 +53,13 @@ test('a finished dialogue is saved with score; best result is kept', async () =>
 test('dialogue titles in Persian contain no Latin text (avoids broken RTL line wraps)', () => {
   for (const d of DIALOGUES) assert.ok(!/[A-Za-z]/.test(d.titleFa), d.id);
 });
+
+test('own written replies are scored: best 2, almost/free 1, wrong 0', async () => {
+  const coach = await new Coach(VOCAB, new MemoryStore()).load();
+  const d = DIALOGUES[0];
+  const ev = await recordDialogue(coach, d, [
+    { quality: 'best', own: true }, { quality: 'almost', own: true }, { quality: 'free', own: true },
+  ]);
+  assert.equal(ev.score, 4);
+  assert.deepEqual(ev.qualities, ['best', 'almost', 'free']);
+});

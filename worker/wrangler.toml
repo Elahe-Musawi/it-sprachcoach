@@ -1,0 +1,13 @@
+# Cloudflare Worker for IT SprachCoach (Gemini proxy).
+# Deploy:  cd worker && npx wrangler deploy
+# Secrets: npx wrangler secret put GEMINI_API_KEY
+#          npx wrangler secret put APP_TOKEN
+name = "it-sprachcoach-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Copy the exact model id from Google AI Studio if this one stops working.
+GEMINI_MODEL = "gemini-3.8-flash"
+# Pages that may call this worker (comma separated)
+ALLOWED_ORIGINS = "https://elahe-musawi.github.io,http://localhost:8080"

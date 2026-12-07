@@ -31,6 +31,20 @@ export class Coach {
     this.bonusNew = 0; // extra new cards requested in this session ("learn 5 more")
   }
 
+  /** Adds cards at runtime (approved AI words). Existing ids are replaced. */
+  addEntries(list) {
+    const ids = new Set(list.map((e) => e.id));
+    this.entries = [...this.entries.filter((e) => !ids.has(e.id)), ...list];
+    this.byId = new Map(this.entries.map((e) => [e.id, e]));
+    this.graph = buildRelationGraph(this.entries);
+  }
+
+  removeEntry(id) {
+    this.entries = this.entries.filter((e) => e.id !== id);
+    this.byId.delete(id);
+    this.graph = buildRelationGraph(this.entries);
+  }
+
   get progress() { return this.shared.progress; }
   get history() { return this.shared.history; }
   get settings() { return this.shared.settings; }

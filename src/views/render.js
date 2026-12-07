@@ -55,6 +55,7 @@ export function cardFrontHtml(entry, { showEnglish = true, status = 'new' } = {}
       <span class="chip">${cat.icon} ${fa(cat.fa)}</span>
       <span class="chip level" dir="ltr">${esc(entry.level)}</span>
       <span class="chip status-${status}">${fa(STATUS_FA[status])}</span>
+      ${entry.source === 'ai' ? '<span class="chip ai-chip" dir="ltr">✨ AI</span>' : ''}
     </div>
     <div class="card-word">${de(entry.de, 'big')}</div>
     ${showEnglish ? `<div class="card-en">${en(entry.en)}</div>` : ''}
