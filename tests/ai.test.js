@@ -89,7 +89,8 @@ test('reject removes the word; delete removes an approved word and its progress'
   assert.ok(!ctx.coach.byId.has(added[1].id));
   assert.ok(!ctx.coach.progress.has(added[1].id));
   const left = await ctx.store.getCustomWords();
-  assert.deepEqual(left.map((w) => w.status), ['rejected'], 'only the rejection is remembered');
+  assert.deepEqual(left.map((w) => w.status).sort(), ['deleted', 'rejected'], 'only markers are kept (for sync)');
+  assert.equal((await approvedWords(ctx.store)).length, 0);
 });
 
 test('a rejected word is not suggested again', async () => {

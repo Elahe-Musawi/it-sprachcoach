@@ -6,6 +6,7 @@
 import { schedule, newCardState, statusOf, dayKey } from './srs.js';
 import { buildQueue, buildRelationGraph, relatedIds } from './queue.js';
 import { computeStats } from './stats.js';
+import { LOCAL_ONLY_SETTINGS } from './sync.js';
 
 export class Coach {
   /**
@@ -188,6 +189,8 @@ export class Coach {
   async resetWord(id) {
     await this.store.deleteProgress(id);
     this.progress.delete(id);
+    // remembered, so cloud sync does not bring the old progress back
+    await this.addEvent({ deck: 'reset', cardId: id });
   }
 
   related(id) {
@@ -207,7 +210,9 @@ export class Coach {
   }
 
   async updateSettings(patch) {
-    this.shared.settings = { ...this.settings, ...patch };
+    // only changes that are synced count as "newer settings" for cloud sync
+    const synced = Object.keys(patch).some((k) => !LOCAL_ONLY_SETTINGS.includes(k));
+    this.shared.settings = { ...this.settings, ...patch, ...(synced ? { updatedAt: this.clock() } : {}) };
     await this.store.saveSettings(this.settings);
   }
 
@@ -221,7 +226,11 @@ export class Coach {
   }
 
   async resetAll() {
+    const keep = { ...this.settings }; // keep connection settings of this device
     await this.store.clearAll();
     await this.load();
+    await this.updateSettings({ aiUrl: keep.aiUrl || '', aiToken: keep.aiToken || '', autoSync: keep.autoSync });
+    // remembered, so cloud sync does not bring the old progress back
+    await this.addEvent({ deck: 'reset-all' });
   }
 }

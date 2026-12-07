@@ -3,7 +3,7 @@ import { testConnection } from '../ai.js';
 import { CATEGORIES } from '../data/schema.js';
 import { speak, ttsAvailable, findVoice } from '../tts.js';
 
-export function renderSettings(root, { coach, sentenceCoach, toast, rerender }) {
+export function renderSettings(root, { coach, sentenceCoach, toast, rerender, runSync }) {
   const sentenceCount = sentenceCoach.entries.length;
   const s = coach.settings;
   const deVoice = findVoice('de-DE');
@@ -71,6 +71,19 @@ export function renderSettings(root, { coach, sentenceCoach, toast, rerender }) 
     </section>
 
     <section class="panel form">
+      <h3>${fa('☁️ همگام‌سازی ابری')}</h3>
+      <p class="muted small">${fa('پیشرفت، تنظیمات و لغت‌های AI روی همان Worker ذخیره می‌شود؛ آیفون و لپ‌تاپ با هم یکی می‌شوند و با گم شدن گوشی چیزی از دست نمی‌رود. (لازم: اتصال بالا + KV، راهنما در docs/SETUP-AI.md)')}</p>
+      <label class="switch">
+        <input id="autoSync" type="checkbox" ${s.autoSync ? 'checked' : ''}>
+        ${fa('همگام‌سازی خودکار (هنگام باز و بسته کردن اپ)')}
+      </label>
+      <button class="secondary" id="syncNow">${fa('همگام‌سازی الان')}</button>
+      <p class="muted small" id="syncStatus">${fa(s.lastSyncAt
+        ? `آخرین همگام‌سازی: ${new Date(s.lastSyncAt).toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' })}`
+        : 'هنوز همگام‌سازی نشده')}</p>
+    </section>
+
+    <section class="panel form">
       <h3>${fa('پشتیبان‌گیری')}</h3>
       <p class="muted small">${fa('پیشرفت شما فقط روی همین دستگاه ذخیره می‌شود. هر چند وقت یک بار یک فایل پشتیبان بگیرید.')}</p>
       <div class="row-btns">
@@ -87,7 +100,7 @@ export function renderSettings(root, { coach, sentenceCoach, toast, rerender }) 
       <button class="danger-btn" id="resetAll">${fa('پاک کردن همهٔ پیشرفت‌ها')}</button>
     </section>
 
-    <p class="muted small center" dir="ltr">IT SprachCoach · v0.6.0 · ${coach.entries.length} Wörter · ${sentenceCount} Sätze</p>`;
+    <p class="muted small center" dir="ltr">IT SprachCoach · v0.7.0 · ${coach.entries.length} Wörter · ${sentenceCount} Sätze</p>`;
 
   const $ = (id) => root.querySelector(id);
 
@@ -136,6 +149,21 @@ export function renderSettings(root, { coach, sentenceCoach, toast, rerender }) 
       $('#aiStatus').innerHTML = fa(`✅ اتصال برقرار است (مدل: ${r.model})`);
     } catch (err) {
       $('#aiStatus').innerHTML = fa(`❌ ${err.messageFa || 'خطا'}`);
+    }
+  };
+  $('#autoSync').onchange = async (e) => {
+    await coach.updateSettings({ autoSync: e.target.checked });
+    toast('ذخیره شد');
+  };
+  $('#syncNow').onclick = async () => {
+    await saveAi();
+    $('#syncStatus').innerHTML = fa('⏳ در حال همگام‌سازی…');
+    try {
+      const r = await runSync({ silent: true, rerender: false });
+      toast('همگام‌سازی انجام شد ☁️');
+      $('#syncStatus').innerHTML = fa(`✅ انجام شد: ${faNum(r.cards)} کارت، ${faNum(r.reviews)} مرور`);
+    } catch (err) {
+      $('#syncStatus').innerHTML = fa(`❌ ${err.messageFa || 'خطا'}`);
     }
   };
   $('#export').onclick = async () => {

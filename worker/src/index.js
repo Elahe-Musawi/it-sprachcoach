@@ -7,11 +7,15 @@
 //
 // Secrets (set with `npx wrangler secret put …`):  GEMINI_API_KEY, APP_TOKEN
 // Variables (wrangler.toml):                      GEMINI_MODEL, ALLOWED_ORIGINS
+// KV namespace binding (optional, T-22):           SYNC  → cloud backup & sync
 import { CATEGORIES, LEVELS, POS_FA, validateEntry, germanKey, slugId } from '../../src/data/schema.js';
+import { mergeBackups, emptyBackup, isBackup } from '../../src/sync.js';
 
 export { germanKey, slugId };
 
 export const MAX_WORDS = 10;
+export const MAX_SYNC_BYTES = 20 * 1024 * 1024; // KV values may be up to 25 MiB
+const SYNC_KEY = 'backup';
 const GEMINI_URL = (model) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
@@ -22,7 +26,7 @@ function corsHeaders(request, env) {
   const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
   return {
     'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0] || '',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -173,6 +177,23 @@ export function createHandler(fetchImpl = (...a) => fetch(...a)) {
     const model = env.GEMINI_MODEL || 'gemini-3.8-flash';
     if (request.method === 'GET' && url.pathname === '/health') {
       return json({ ok: true, model }, 200, request, env);
+    }
+
+    if (url.pathname === '/sync') {
+      if (!env.SYNC) return json({ error: 'sync_not_configured' }, 501, request, env);
+      const stored = (await env.SYNC.get(SYNC_KEY, 'json')) || emptyBackup();
+      if (request.method === 'GET') return json({ data: stored }, 200, request, env);
+      if (request.method === 'PUT') {
+        const text = await request.text();
+        if (text.length > MAX_SYNC_BYTES) return json({ error: 'too_large' }, 413, request, env);
+        let body;
+        try { body = JSON.parse(text); } catch { return json({ error: 'bad_json' }, 400, request, env); }
+        if (!isBackup(body.data)) return json({ error: 'bad_backup' }, 400, request, env);
+        // merge on the server too, so two devices syncing at once never lose data
+        const merged = mergeBackups(stored, body.data);
+        await env.SYNC.put(SYNC_KEY, JSON.stringify(merged));
+        return json({ data: merged, syncedAt: Date.now() }, 200, request, env);
+      }
     }
 
     if (request.method === 'POST' && url.pathname === '/words') {
