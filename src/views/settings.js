@@ -1,4 +1,5 @@
 import { fa, faNum, esc } from './render.js';
+import { testConnection } from '../ai.js';
 import { CATEGORIES } from '../data/schema.js';
 import { speak, ttsAvailable, findVoice } from '../tts.js';
 
@@ -54,6 +55,22 @@ export function renderSettings(root, { coach, sentenceCoach, toast, rerender }) 
     </section>
 
     <section class="panel form">
+      <h3>${fa('✨ اتصال به Gemini (اختیاری)')}</h3>
+      <p class="muted small">${fa('برای ساختن لغت تازه با هوش مصنوعی. آدرس Worker و رمز APP_TOKEN را از راهنمای docs/SETUP-AI.md بردار. رمز فقط روی همین دستگاه ذخیره می‌شود.')}</p>
+      <label>${fa('آدرس Worker')}
+        <input id="aiUrl" type="url" dir="ltr" placeholder="https://it-sprachcoach-ai.….workers.dev" value="${esc(s.aiUrl)}">
+      </label>
+      <label>${fa('رمز اتصال (APP_TOKEN)')}
+        <input id="aiToken" type="password" dir="ltr" autocomplete="off" value="${esc(s.aiToken)}">
+      </label>
+      <div class="row-btns">
+        <button class="secondary" id="aiSave">${fa('ذخیره')}</button>
+        <button class="secondary" id="aiTest">${fa('آزمایش اتصال')}</button>
+      </div>
+      <p class="muted small" id="aiStatus"></p>
+    </section>
+
+    <section class="panel form">
       <h3>${fa('پشتیبان‌گیری')}</h3>
       <p class="muted small">${fa('پیشرفت شما فقط روی همین دستگاه ذخیره می‌شود. هر چند وقت یک بار یک فایل پشتیبان بگیرید.')}</p>
       <div class="row-btns">
@@ -70,7 +87,7 @@ export function renderSettings(root, { coach, sentenceCoach, toast, rerender }) 
       <button class="danger-btn" id="resetAll">${fa('پاک کردن همهٔ پیشرفت‌ها')}</button>
     </section>
 
-    <p class="muted small center" dir="ltr">IT SprachCoach · v0.5.0 · ${coach.entries.length} Wörter · ${sentenceCount} Sätze</p>`;
+    <p class="muted small center" dir="ltr">IT SprachCoach · v0.6.0 · ${coach.entries.length} Wörter · ${sentenceCount} Sätze</p>`;
 
   const $ = (id) => root.querySelector(id);
 
@@ -107,6 +124,20 @@ export function renderSettings(root, { coach, sentenceCoach, toast, rerender }) 
   $('#testDe').onclick = () => speak('Ich kümmere mich darum.', 'de-DE', coach.settings.speechRate);
   $('#testEn').onclick = () => speak('I will take care of it.', 'en-US', coach.settings.speechRate);
 
+  const saveAi = async () => {
+    await coach.updateSettings({ aiUrl: $('#aiUrl').value.trim(), aiToken: $('#aiToken').value.trim() });
+  };
+  $('#aiSave').onclick = async () => { await saveAi(); toast('ذخیره شد'); };
+  $('#aiTest').onclick = async () => {
+    await saveAi();
+    $('#aiStatus').innerHTML = fa('⏳ در حال آزمایش…');
+    try {
+      const r = await testConnection(coach.settings);
+      $('#aiStatus').innerHTML = fa(`✅ اتصال برقرار است (مدل: ${r.model})`);
+    } catch (err) {
+      $('#aiStatus').innerHTML = fa(`❌ ${err.messageFa || 'خطا'}`);
+    }
+  };
   $('#export').onclick = async () => {
     const data = await coach.exportBackup();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });

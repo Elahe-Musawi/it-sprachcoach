@@ -10,6 +10,8 @@ import { renderSentences } from './views/sentences.js';
 import { renderSession } from './views/session.js';
 import { renderQuiz } from './views/quiz.js';
 import { renderConversations } from './views/conversations.js';
+import { renderAi } from './views/ai.js';
+import { approvedWords, asEntry } from './ai.js';
 import { renderProgress } from './views/progress.js';
 import { renderSettings } from './views/settings.js';
 
@@ -20,6 +22,7 @@ const ROUTES = {
   session: renderSession,
   quiz: renderQuiz,
   conversations: renderConversations,
+  ai: renderAi,
   progress: renderProgress,
   settings: renderSettings,
 };
@@ -78,6 +81,12 @@ async function start() {
   // Two decks that share progress, history and settings in memory
   const shared = { progress: new Map(), history: [], settings: null };
   coach = await new Coach(VOCAB, store, undefined, { deck: 'words', shared }).load();
+  // approved AI words (T-20) are part of the deck
+  try {
+    coach.addEntries((await approvedWords(store)).map(asEntry));
+  } catch (err) {
+    console.error(err);
+  }
   sentenceCoach = new Coach(SENTENCES, store, undefined, {
     deck: 'sentences',
     goalKey: 'sentenceGoal',

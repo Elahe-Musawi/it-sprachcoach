@@ -2,7 +2,7 @@
 
 هر تیکت یک فایل در `docs/tickets/` است. با `scripts/create-github-issues.sh` می‌توانید همه را به GitHub Issues تبدیل کنید.
 
-وضعیت: ✅ انجام شده · 🟡 کد آماده، نیاز به بررسی روی آیفون/GitHub · ⬜ انجام نشده
+وضعیت: ✅ انجام شده · 🟡 کد آماده، نیاز به آزمایش واقعی · ⬜ انجام نشده
 
 
 ## Phase 1 – Functional MVP
@@ -35,7 +35,7 @@
 
 ## Phase 4 – Online & AI (Gemini)
 
-- ⬜ [T-19 – Gemini proxy (Cloudflare Worker)](tickets/T-19.md)
-- ⬜ [T-20 – AI vocabulary generation + review queue](tickets/T-20.md)
+- 🟡 [T-19 – Gemini proxy (Cloudflare Worker)](tickets/T-19.md)
+- 🟡 [T-20 – AI vocabulary generation + review queue](tickets/T-20.md)
 - ⬜ [T-21 – AI conversation partner & correction](tickets/T-21.md)
 - ⬜ [T-22 – Cloud backup & sync](tickets/T-22.md)

@@ -362,6 +362,19 @@ button, input, select { font: inherit; color: inherit; }
 .notes { margin: .3rem 0; padding-inline-start: 1.2rem; font-size: .9rem; }
 .bubble.me small { display: block; opacity: .85; font-size: .7rem; direction: rtl; }
 
+/* AI words (T-20) */
+.ai-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; background: var(--bg); }
+.ai-card p { margin: .3rem 0; }
+.ai-card .ai-de { font-size: 1.15rem; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.ai-card.editing label { display: block; margin-bottom: 8px; font-size: .85rem; }
+.ai-card textarea { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font: inherit; }
+.ai-card textarea[dir=ltr] { font-family: var(--font-lat); }
+.ai-chip { background: linear-gradient(135deg, #f3d9fa, #e7ecff); color: #862e9c; font-weight: 600; }
+.row-btns .grow { flex: 1; }
+.form select, .form input[type=url], .form input[type=password] {
+  width: 100%; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); margin-top: 4px;
+}
+
 /* IT field chooser */
 .field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .field-chip {

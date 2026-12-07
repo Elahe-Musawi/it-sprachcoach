@@ -53,3 +53,20 @@ export function validateEntry(e, knownIds = null) {
   }
   return problems;
 }
+
+/** Comparison key for German words: no article, no umlauts, lower case. */
+export function germanKey(de) {
+  return String(de)
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/^(der|die|das)\s+/, '')
+    .replace(/\s*\/.*$/, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Id for an AI-generated word. */
+export function slugId(de) {
+  return `ai-${germanKey(de).replace(/\s+/g, '-').slice(0, 40)}`;
+}

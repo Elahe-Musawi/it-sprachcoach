@@ -50,7 +50,10 @@ export function renderHome(root, { coach, sentenceCoach, navigate }) {
       </button>
     </div>
 
-    <button class="secondary quiz-link" data-go="quiz">${fa('🎯 آزمون سریع')}</button>
+    <div class="home-actions">
+      <button class="secondary" data-go="quiz">${fa('🎯 آزمون سریع')}</button>
+      <button class="secondary" data-go="ai">${fa('✨ لغت تازه با AI')}</button>
+    </div>
 
     <section class="tiles">
       ${tile('سررسید مرور', s.due, 'due')}
