@@ -3,3 +3,6 @@ _site/
 .DS_Store
 *.log
 .env
+.wrangler/
+worker/.wrangler/
+.dev.vars

@@ -337,6 +337,44 @@ button, input, select { font: inherit; color: inherit; }
 .better { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .result-chat { text-align: start; max-height: 320px; overflow-y: auto; padding: 4px; }
 
+/* write your own reply (T-18) */
+.write-own { margin-top: 10px; }
+.write-own summary { cursor: pointer; color: var(--accent); padding: 6px 0; }
+.write-own form { display: grid; gap: 8px; margin-top: 6px; }
+.write-own textarea {
+  width: 100%; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line);
+  background: var(--bg); font-family: var(--font-lat); font-size: 1rem; resize: vertical;
+}
+.diff { font-family: var(--font-lat); line-height: 2; }
+.diff .w { padding: 1px 3px; border-radius: 4px; }
+.diff .w-ok { background: #ebfbee; }
+.diff .w-case, .diff .w-typo { background: #fff4e6; text-decoration: underline wavy var(--hard); }
+.diff .w-extra { background: #fff5f5; text-decoration: line-through var(--again); }
+.diff .w-missing { background: #e7f5ff; border: 1px dashed var(--easy); }
+.diff .w-missing::before { content: '+ '; }
+@media (prefers-color-scheme: dark) {
+  .diff .w-ok { background: #1b3322; }
+  .diff .w-case, .diff .w-typo { background: #3a2a1a; }
+  .diff .w-extra { background: #3a1c1c; }
+  .diff .w-missing { background: #1a2b3a; }
+}
+.legend { font-size: .72rem; color: var(--muted); margin: 0; }
+.notes { margin: .3rem 0; padding-inline-start: 1.2rem; font-size: .9rem; }
+.bubble.me small { display: block; opacity: .85; font-size: .7rem; direction: rtl; }
+
+/* AI words (T-20) */
+.ai-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; background: var(--bg); }
+.ai-card p { margin: .3rem 0; }
+.ai-card .ai-de { font-size: 1.15rem; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.ai-card.editing label { display: block; margin-bottom: 8px; font-size: .85rem; }
+.ai-card textarea { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font: inherit; }
+.ai-card textarea[dir=ltr] { font-family: var(--font-lat); }
+.ai-chip { background: linear-gradient(135deg, #f3d9fa, #e7ecff); color: #862e9c; font-weight: 600; }
+.row-btns .grow { flex: 1; }
+.form select, .form input[type=url], .form input[type=password] {
+  width: 100%; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); margin-top: 4px;
+}
+
 /* IT field chooser */
 .field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .field-chip {

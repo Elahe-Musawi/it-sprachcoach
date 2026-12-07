@@ -216,7 +216,8 @@ export const DIALOGUES = [
   },
 ];
 
-export const QUALITY_POINTS = { best: 2, ok: 1, wrong: 0 };
+// almost / free: the user wrote their own reply (T-18)
+export const QUALITY_POINTS = { best: 2, ok: 1, almost: 1, free: 1, wrong: 0 };
 
 export function maxScore(d) {
   return d.turns.length * QUALITY_POINTS.best;

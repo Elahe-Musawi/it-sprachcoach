@@ -8,6 +8,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   speechRate: 0.9,
   showEnglishOnFront: true,
   fields: [], // the user's own IT fields (category ids); new words from these come first
+  aiUrl: '',   // Cloudflare Worker address (Phase 4)
+  aiToken: '', // APP_TOKEN of the worker (stays on this device)
 });
 
 export const BACKUP_FORMAT = 'it-sprachcoach-backup';
@@ -25,7 +27,17 @@ export class MemoryStore {
     this.progress = new Map();
     this.history = [];
     this.settings = { ...DEFAULT_SETTINGS };
+    this.customWords = new Map(); // AI words: { ...entry, status: 'pending' | 'approved' }
     this.nextId = 1;
+  }
+  async getCustomWords() {
+    return [...this.customWords.values()].map((w) => ({ ...w }));
+  }
+  async putCustomWord(w) {
+    this.customWords.set(w.id, { ...w });
+  }
+  async deleteCustomWord(id) {
+    this.customWords.delete(id);
   }
   async getAllProgress() {
     return new Map([...this.progress].map(([k, v]) => [k, { ...v }]));
@@ -59,10 +71,12 @@ export class MemoryStore {
       settings: await this.getSettings(),
       progress: [...(await this.getAllProgress()).values()],
       history: await this.getHistory(),
+      customWords: await this.getCustomWords(),
     };
   }
   async importAll(data) {
     validateBackup(data);
+    this.customWords = new Map((data.customWords || []).map((w) => [w.id, { ...w }]));
     this.progress = new Map(data.progress.map((p) => [p.id, { ...p }]));
     this.history = data.history.map((h, i) => ({ ...h, hid: i + 1 }));
     this.nextId = this.history.length + 1;
@@ -72,11 +86,12 @@ export class MemoryStore {
     this.progress.clear();
     this.history = [];
     this.settings = { ...DEFAULT_SETTINGS };
+    // AI words are kept: they are content, not progress (delete them one by one)
   }
 }
 
 const DB_NAME = 'it-sprachcoach';
-const DB_VERSION = 1;
+const DB_VERSION = 2; // v2: customWords (AI-generated vocabulary)
 
 function req(r) {
   return new Promise((resolve, reject) => {
@@ -102,6 +117,7 @@ export class IndexedDBStore {
         db.createObjectStore('history', { keyPath: 'hid', autoIncrement: true });
       }
       if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings');
+      if (!db.objectStoreNames.contains('customWords')) db.createObjectStore('customWords', { keyPath: 'id' });
     };
     const db = await req(open);
     // Ask the browser not to evict our data when storage is low.
@@ -119,6 +135,20 @@ export class IndexedDBStore {
   async getHistory() {
     const tx = this.db.transaction('history');
     return req(tx.objectStore('history').getAll());
+  }
+  async getCustomWords() {
+    const tx = this.db.transaction('customWords');
+    return req(tx.objectStore('customWords').getAll());
+  }
+  async putCustomWord(w) {
+    const tx = this.db.transaction('customWords', 'readwrite');
+    tx.objectStore('customWords').put(w);
+    await done(tx);
+  }
+  async deleteCustomWord(id) {
+    const tx = this.db.transaction('customWords', 'readwrite');
+    tx.objectStore('customWords').delete(id);
+    await done(tx);
   }
   async getSettings() {
     const tx = this.db.transaction('settings');
@@ -157,11 +187,15 @@ export class IndexedDBStore {
       settings: await this.getSettings(),
       progress: [...(await this.getAllProgress()).values()],
       history: await this.getHistory(),
+      customWords: await this.getCustomWords(),
     };
   }
   async importAll(data) {
     validateBackup(data);
-    const tx = this.db.transaction(['progress', 'history', 'settings'], 'readwrite');
+    const tx = this.db.transaction(['progress', 'history', 'settings', 'customWords'], 'readwrite');
+    const cw = tx.objectStore('customWords');
+    cw.clear();
+    for (const w of data.customWords || []) cw.put(w);
     const ps = tx.objectStore('progress');
     const hs = tx.objectStore('history');
     ps.clear();
