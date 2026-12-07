@@ -12,6 +12,7 @@ import { renderQuiz } from './views/quiz.js';
 import { renderConversations } from './views/conversations.js';
 import { renderAi } from './views/ai.js';
 import { approvedWords, asEntry } from './ai.js';
+import { syncNow, syncConfigured } from './cloud.js';
 import { renderProgress } from './views/progress.js';
 import { renderSettings } from './views/settings.js';
 
@@ -58,7 +59,7 @@ function render() {
     a.classList.toggle('active', a.dataset.route === name));
   root.scrollTo?.(0, 0);
   window.scrollTo(0, 0);
-  cleanup = ROUTES[name](root, { coach, sentenceCoach, navigate, params, toast, rerender: render });
+  cleanup = ROUTES[name](root, { coach, sentenceCoach, navigate, params, toast, rerender: render, runSync });
 }
 
 // One listener for every 🔊 button in the app
@@ -81,12 +82,7 @@ async function start() {
   // Two decks that share progress, history and settings in memory
   const shared = { progress: new Map(), history: [], settings: null };
   coach = await new Coach(VOCAB, store, undefined, { deck: 'words', shared }).load();
-  // approved AI words (T-20) are part of the deck
-  try {
-    coach.addEntries((await approvedWords(store)).map(asEntry));
-  } catch (err) {
-    console.error(err);
-  }
+  await loadAiWords();
   sentenceCoach = new Coach(SENTENCES, store, undefined, {
     deck: 'sentences',
     goalKey: 'sentenceGoal',
@@ -95,6 +91,56 @@ async function start() {
   });
   window.addEventListener('hashchange', render);
   render();
+
+  // cloud sync (T-22): when the app opens, when it goes to the background,
+  // and when the internet comes back
+  autoSync();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') autoSync();
+  });
+  window.addEventListener('online', () => autoSync());
+}
+
+/** Approved AI words (T-20) are part of the word deck. */
+async function loadAiWords() {
+  coach.entries = [...VOCAB];
+  try {
+    coach.addEntries((await approvedWords(coach.store)).map(asEntry));
+  } catch (err) {
+    console.error(err);
+    coach.addEntries([]);
+  }
+}
+
+let syncing = null;
+let lastAutoSync = 0;
+
+/** Syncs with the cloud and reloads the in-memory state. */
+async function runSync({ silent = false, rerender = true } = {}) {
+  if (syncing) return syncing;
+  syncing = (async () => {
+    try {
+      const result = await syncNow({ store: coach.store, settings: coach.settings });
+      await coach.load();
+      await loadAiWords();
+      if (rerender && document.visibilityState === 'visible') render();
+      if (!silent) toast('همگام‌سازی انجام شد ☁️');
+      return result;
+    } finally {
+      syncing = null;
+    }
+  })();
+  return syncing;
+}
+
+function autoSync() {
+  const s = coach?.settings;
+  if (!s || !s.autoSync || !syncConfigured(s) || navigator.onLine === false) return;
+  if (Date.now() - lastAutoSync < 2 * 60 * 1000) return; // at most every 2 minutes
+  lastAutoSync = Date.now();
+  // on app start: don't interrupt a card the user is already looking at
+  const onStudyScreen = /^#\/(flashcards|sentences|session|quiz|conversations)/.test(location.hash);
+  runSync({ silent: true, rerender: !onStudyScreen }).catch((err) => console.warn('sync failed', err.code || err));
 }
 
 start();

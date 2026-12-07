@@ -14,7 +14,7 @@ export function isConfigured(settings) {
   return Boolean(settings?.aiUrl && settings?.aiToken);
 }
 
-async function callWorker(settings, path, { method = 'GET', body } = {}, fetchImpl = fetch) {
+export async function callWorker(settings, path, { method = 'GET', body } = {}, fetchImpl = fetch) {
   if (!isConfigured(settings)) throw new AiError('not_configured', 'اول در تنظیمات آدرس و رمز اتصال به Gemini را وارد کن.');
   if (globalThis.navigator && navigator.onLine === false) throw new AiError('offline', 'اینترنت وصل نیست. این بخش فقط آنلاین کار می‌کند.');
   let res;
@@ -32,6 +32,7 @@ async function callWorker(settings, path, { method = 'GET', body } = {}, fetchIm
   if (res.ok) return data;
   if (res.status === 401) throw new AiError('unauthorized', 'رمز اتصال (APP_TOKEN) درست نیست.');
   if (res.status === 429) throw new AiError('quota', 'سهمیهٔ رایگان Gemini برای الان تمام شده. چند دقیقه یا فردا دوباره امتحان کن.');
+  if (data.error === 'sync_not_configured') throw new AiError('sync_off', 'همگام‌سازی روی Worker فعال نیست (KV). راهنما: docs/SETUP-AI.md، بخش همگام‌سازی.');
   if (data.error === 'server_not_configured') throw new AiError('server', 'Worker هنوز کلید Gemini یا APP_TOKEN را ندارد (wrangler secret put).');
   throw new AiError('server', `خطای سرور (${res.status}). اگر تکرار شد، اسم مدل Gemini را در wrangler.toml بررسی کن.`);
 }
@@ -114,7 +115,9 @@ export async function rejectWord(id, { store }) {
 
 /** Removes an approved AI word from the deck (its progress is deleted too). */
 export async function deleteApprovedWord(id, { store, coach }) {
-  await store.deleteCustomWord(id);
+  // tombstone instead of delete, so cloud sync does not bring it back
+  const w = (await store.getCustomWords()).find((x) => x.id === id);
+  await store.putCustomWord({ id, de: w?.de || '', status: 'deleted', deletedAt: Date.now() });
   await coach.resetWord(id);
   coach.removeEntry(id);
 }
@@ -123,7 +126,7 @@ export async function deleteApprovedWord(id, { store, coach }) {
 export async function editWord(id, patch, { store, coach }) {
   const w = (await store.getCustomWords()).find((x) => x.id === id);
   if (!w) return ['missing'];
-  const next = { ...w, ...patch };
+  const next = { ...w, ...patch, updatedAt: Date.now() };
   const problems = validateEntry(asEntry(next), new Set(coach.entries.map((e) => e.id)));
   if (problems.length) return problems;
   await store.putCustomWord(next);

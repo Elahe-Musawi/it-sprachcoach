@@ -14,6 +14,7 @@
 - **جلسهٔ روزانه:** مرور ← لغت جدید ← جمله‌ها ← مکالمه ← آزمون کوتاه ← خلاصه. وسط کار می‌شود اپ را بست و بعداً ادامه داد
 - **آزمون:** چندگزینه‌ای، تایپ لغت آلمانی و انتخاب جملهٔ درست. لغت‌های سخت بیشتر پرسیده می‌شوند و جواب غلط کارت را برای مرور زودتر برمی‌گرداند
 - **✨ لغت تازه با هوش مصنوعی (Gemini):** برای هر حوزه لغت تازه می‌سازد؛ اول در صف تأیید، بعد در کارت‌ها. راه‌اندازی: [`docs/SETUP-AI.md`](docs/SETUP-AI.md)
+- **☁️ همگام‌سازی ابری:** آیفون و لپ‌تاپ با هم یکی می‌شوند و با گم شدن گوشی چیزی از دست نمی‌رود (Cloudflare KV، راهنما در همان فایل)
 - فلش‌کارت دوطرفه با انیمیشن و چهار دکمهٔ Again / Hard / Good / Easy
 - الگوریتم تکرار فاصله‌دار **SM-2** با وضعیت‌های New / Learning / Review / Known / Difficult
 - لغت‌های جدید بر اساس لغت‌هایی که قبلاً یاد گرفته‌اید انتخاب می‌شوند
@@ -31,7 +32,7 @@ sudo pacman -S --needed git nodejs python
 git clone https://github.com/<USERNAME>/it-sprachcoach.git
 cd it-sprachcoach
 npm start          # → http://localhost:8080
-npm test           # 109 Unit-Tests
+npm test           # 123 Unit-Tests
 ```
 
 ## انتشار روی GitHub Pages (رایگان)
@@ -47,7 +48,7 @@ npm test           # 109 Unit-Tests
 2. دکمهٔ Share (مربع با فلش) › **Add to Home Screen**
 3. از این به بعد اپ را از صفحهٔ اصلی باز کنید. بعد از اولین بار، بدون اینترنت هم کار می‌کند.
 
-> ⚠️ پیشرفت شما فقط روی همان گوشی ذخیره می‌شود. هر چند وقت یک بار از **تنظیمات › دانلود فایل پشتیبان** استفاده کنید. همگام‌سازی ابری در تیکت T-22 برنامه‌ریزی شده است.
+> ⚠️ بدون همگام‌سازی ابری، پیشرفت فقط روی همان دستگاه است. یا همگام‌سازی را فعال کنید (docs/SETUP-AI.md) یا هر چند وقت یک بار از **تنظیمات › دانلود فایل پشتیبان** استفاده کنید.
 
 > 💡 برای صدای آلمانی بهتر: iPhone Settings › Accessibility › Spoken Content › Voices › German › یک صدای *Enhanced* دانلود کنید.
 
@@ -70,7 +71,7 @@ gh repo create it-sprachcoach --public --source=. --push
 | 1 | MVP: فلش‌کارت، SM-2، ذخیره‌سازی، داشبورد، تلفظ، آفلاین، حوزه‌های کاری IT | ✅ T-01 تا T-12، T-23 |
 | 2 | جمله‌ها، مسیر یادگیری مرتبط، جلسهٔ روزانه، آزمون | ✅ T-13 تا T-16 |
 | 3 | شبیه‌ساز مکالمه، تصحیح جملهٔ نوشته‌شده | ✅ T-17، T-18 |
-| 4 | Gemini (لغت تازه، مکالمه)، همگام‌سازی ابری | 🟡 T-19، T-20 (کد آماده، راه‌اندازی: docs/SETUP-AI.md) · ⬜ T-21، T-22 |
+| 4 | Gemini (لغت تازه، مکالمه)، همگام‌سازی ابری | 🟡 T-19، T-20، T-22 (کد آماده، راه‌اندازی: docs/SETUP-AI.md) · ⬜ T-21 |
 
 ## Architecture
 
@@ -90,6 +91,8 @@ src/
   conversation.js conversation simulator: scoring, today's dialogue, saving results
   correction.js   offline correction of written sentences (typos, case, missing/extra words)
   ai.js           AI words: worker calls, review queue (approve / edit / reject)
+  sync.js         merging two devices' data (used by app and worker)
+  cloud.js        cloud sync client
   data/schema.js  vocabulary model, categories, validation (also for future AI words)
   data/vocab.js   curated core vocabulary
   data/vocab-fields.js  field vocabulary: cloud, networking, security, databases, web, agile, support
@@ -98,7 +101,7 @@ src/
   views/          home, session, flashcards, sentences, conversations, quiz, ai, progress, settings
                   (study.js = shared flip-card screen, render.js = pure HTML helpers)
 worker/           Cloudflare Worker: private proxy to Gemini (key stays a Cloudflare secret)
-tests/            node:test – SRS, persistence, vocabulary, sentences, conversations, correction, quiz, session, AI + worker, RTL, offline cache
+tests/            node:test – SRS, persistence, vocabulary, sentences, conversations, correction, quiz, session, AI + worker, sync (two devices), RTL, offline cache
 docs/             roadmap and tickets
 ```
 

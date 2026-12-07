@@ -10,6 +10,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fields: [], // the user's own IT fields (category ids); new words from these come first
   aiUrl: '',   // Cloudflare Worker address (Phase 4)
   aiToken: '', // APP_TOKEN of the worker (stays on this device)
+  autoSync: true,  // cloud sync (T-22) when the worker is configured
+  lastSyncAt: null,
 });
 
 export const BACKUP_FORMAT = 'it-sprachcoach-backup';
