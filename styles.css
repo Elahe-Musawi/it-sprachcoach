@@ -418,3 +418,6 @@ button, input, select { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }
 }
+
+/* Short Latin runs inside Persian text never wrap mid-phrase (RTL wrap looks scrambled). */
+bdi.nb { white-space: nowrap; }

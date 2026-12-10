@@ -55,8 +55,10 @@ test('helpers escape HTML', () => {
 test('Latin words inside Persian text are isolated as LTR', () => {
   assert.equal(
     faText('در آلمانی «Rechner» می‌گویند'),
-    'در آلمانی «<bdi dir="ltr">Rechner</bdi>» می‌گویند',
+    'در آلمانی «<bdi dir="ltr" class="nb">Rechner</bdi>» می‌گویند',
   );
-  assert.equal(faText('فایل CI/CD'), 'فایل <bdi dir="ltr">CI/CD</bdi>');
+  assert.equal(faText('فایل CI/CD'), 'فایل <bdi dir="ltr" class="nb">CI/CD</bdi>');
   assert.equal(faText('فقط فارسی'), 'فقط فارسی');
+  // long Latin runs may still wrap (otherwise they would overflow on phones)
+  assert.ok(!faText('یعنی «dass unser Tool wirklich richtig funktioniert» است').includes('class="nb"'));
 });
