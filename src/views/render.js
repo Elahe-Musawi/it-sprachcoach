@@ -24,7 +24,9 @@ const LATIN_RUN = /([A-Za-zÄÖÜäöüß0-9](?:[A-Za-zÄÖÜäöüß0-9 .\/+\-_
 export function faText(text) {
   return String(text ?? '')
     .split(LATIN_RUN)
-    .map((part, i) => (i % 2 ? `<bdi dir="ltr">${esc(part)}</bdi>` : esc(part)))
+    .map((part, i) => (i % 2
+      ? `<bdi dir="ltr"${part.trim().length <= 24 ? ' class="nb"' : ''}>${esc(part)}</bdi>`
+      : esc(part)))
     .join('');
 }
 

@@ -4,6 +4,7 @@
 // Order inside a category = suggested learning order.
 
 import { FIELD_VOCAB } from './vocab-fields.js';
+import { AD_VOCAB } from './vocab-ad.js';
 
 const CORE_VOCAB = [
   // ───────────── IT Fundamentals ─────────────
@@ -955,4 +956,4 @@ const CORE_VOCAB = [
     related: ['besprechung', 'zustaendig'] },
 ];
 
-export const VOCAB = [...CORE_VOCAB, ...FIELD_VOCAB];
+export const VOCAB = [...CORE_VOCAB, ...FIELD_VOCAB, ...AD_VOCAB];

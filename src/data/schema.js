@@ -14,8 +14,11 @@ export const CATEGORIES = [
   { id: 'cloud', field: true, de: 'Cloud & Infrastruktur', en: 'Cloud & Infrastructure', fa: 'کلاد و زیرساخت', icon: '☁️' },
   { id: 'networking', field: true, de: 'Netzwerke', en: 'Networking', fa: 'شبکه', icon: '📡' },
   { id: 'security', field: true, de: 'IT-Sicherheit', en: 'IT Security', fa: 'امنیت IT', icon: '🔒' },
+  { id: 'activedirectory', field: true, de: 'Active Directory & Audit', en: 'Active Directory & Audit', fa: 'اکتیو دایرکتوری و ممیزی امنیتی', icon: '🏛️' },
   { id: 'agile', field: true, de: 'Agile & Projektmanagement', en: 'Agile & Project Management', fa: 'اجایل و مدیریت پروژه', icon: '📋' },
   { id: 'support', field: true, de: 'IT-Support', en: 'IT Support', fa: 'پشتیبانی IT', icon: '🛠️' },
+  { id: 'adrules', field: false, de: 'Regelcodes im Bericht', en: 'Audit rule codes', fa: 'کدهای قوانین در گزارش', icon: '🔖' },
+  { id: 'presentation', field: false, de: 'Präsentation & Projekt', en: 'Presentation & Project', fa: 'ارائه و پروژه', icon: '🎤' },
   { id: 'workplace', field: false, de: 'Kommunikation im Team', en: 'Workplace Communication', fa: 'ارتباط در محیط کار', icon: '💬' },
   { id: 'general', field: false, de: 'Allgemeiner Wortschatz', en: 'General Vocabulary', fa: 'واژه‌های عمومی کار', icon: '📚' },
 ];
