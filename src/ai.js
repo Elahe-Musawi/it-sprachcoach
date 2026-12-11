@@ -33,7 +33,9 @@ export async function callWorker(settings, path, { method = 'GET', body } = {}, 
   if (res.status === 401) throw new AiError('unauthorized', 'رمز اتصال (APP_TOKEN) درست نیست.');
   if (res.status === 429) throw new AiError('quota', 'سهمیهٔ رایگان Gemini برای الان تمام شده. چند دقیقه یا فردا دوباره امتحان کن.');
   if (data.error === 'sync_not_configured') throw new AiError('sync_off', 'همگام‌سازی روی Worker فعال نیست (KV). راهنما: docs/SETUP-AI.md، بخش همگام‌سازی.');
+  if (data.error === 'bad_model_output') throw new AiError('bad_output', 'جواب هوش مصنوعی قابل استفاده نبود. دوباره بفرست.');
   if (data.error === 'server_not_configured') throw new AiError('server', 'Worker هنوز کلید Gemini یا APP_TOKEN را ندارد (wrangler secret put).');
+  if (data.error === 'not_found') throw new AiError('old_worker', 'Worker قدیمی است. یک بار در پوشهٔ worker دستور «npx wrangler deploy» را اجرا کن.');
   throw new AiError('server', `خطای سرور (${res.status}). اگر تکرار شد، اسم مدل Gemini را در wrangler.toml بررسی کن.`);
 }
 

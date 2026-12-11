@@ -35,7 +35,7 @@
 
 ## Phase 4 – Online & AI (Gemini)
 
-- 🟡 [T-19 – Gemini proxy (Cloudflare Worker)](tickets/T-19.md)
-- 🟡 [T-20 – AI vocabulary generation + review queue](tickets/T-20.md)
-- ⬜ [T-21 – AI conversation partner & correction](tickets/T-21.md)
-- 🟡 [T-22 – Cloud backup & sync](tickets/T-22.md)
+- ✅ [T-19 – Gemini proxy (Cloudflare Worker)](tickets/T-19.md)
+- ✅ [T-20 – AI vocabulary generation + review queue](tickets/T-20.md)
+- ✅ [T-21 – AI conversation partner & correction](tickets/T-21.md)
+- ✅ [T-22 – Cloud backup & sync](tickets/T-22.md)

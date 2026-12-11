@@ -4,6 +4,8 @@ import { bestResults, pointsFor, recordDialogue } from '../conversation.js';
 import { shuffle } from '../quiz.js';
 import { evaluateFreeReply, correctionNotesFa } from '../correction.js';
 import { fa, de, faNum, esc, speakButton, STATUS_FA } from './render.js';
+import { AI_SCENARIOS } from '../data/ai-scenarios.js';
+import { aiSectionHtml, renderAiChat } from './aichat.js';
 
 const QUALITY_UI = {
   best: { cls: 'q-best', label: 'عالی! ✅' },
@@ -16,7 +18,7 @@ const QUALITY_UI = {
 const FREE_FEEDBACK = {
   best: 'جملهٔ تو درست است و با جواب عالی یکی است.',
   almost: 'جملهٔ تو به جواب عالی نزدیک است. اشتباه‌ها را ببین:',
-  free: 'بررسی آفلاین فقط جملهٔ تو را با جواب‌های نمونه مقایسه می‌کند و نمی‌تواند هر جملهٔ دیگری را تصحیح کند. جملهٔ خودت را با جواب پیشنهادی مقایسه کن. (تصحیح هوشمند با Gemini بعداً اضافه می‌شود.)',
+  free: 'بررسی آفلاین فقط جملهٔ تو را با جواب‌های نمونه مقایسه می‌کند و نمی‌تواند هر جملهٔ دیگری را تصحیح کند. جملهٔ خودت را با جواب پیشنهادی مقایسه کن. برای تصحیح هر جملهٔ دلخواه، «گفتگوی آزاد با هوش مصنوعی» را بالای فهرست مکالمه‌ها امتحان کن.',
 };
 
 /** User's words coloured by the comparison result. */
@@ -29,16 +31,20 @@ function diffHtml(comparison) {
     <p class="legend">${fa('🟩 درست · 🟧 املا یا حرف بزرگ · 🟥 اضافه · 🟦 جاافتاده')}</p>`;
 }
 
+let cleanupNet = null;
+
 /** Route #/conversations (list) and #/conversations?d=<id> (play). */
 export function renderConversations(root, ctx) {
   const id = ctx.params?.d;
   const dialogue = id && DIALOGUES.find((d) => d.id === id);
   if (dialogue) return renderDialogue(root, ctx, { dialogue });
-  renderList(root, ctx);
-  return undefined;
+  const scenario = ctx.params?.ai && AI_SCENARIOS.find((x) => x.id === ctx.params.ai);
+  if (scenario) return renderAiChat(root, ctx, scenario);
+  return renderList(root, ctx);
 }
 
 function renderList(root, { coach, navigate }) {
+  cleanupNet?.();
   const best = bestResults(coach.history);
   const done = DIALOGUES.filter((d) => best.has(d.id)).length;
   root.innerHTML = `
@@ -46,6 +52,7 @@ function renderList(root, { coach, navigate }) {
       <h1>${fa('شبیه‌ساز مکالمه')}</h1>
       <p class="muted">${fa(`موقعیت‌های واقعی محیط کار را تمرین کن. ${faNum(done)} از ${faNum(DIALOGUES.length)} مکالمه انجام شده.`)}</p>
     </header>
+    ${aiSectionHtml(coach)}
     <ul class="dialogue-list">
       ${DIALOGUES.map((d) => {
         const r = best.get(d.id);
@@ -61,7 +68,19 @@ function renderList(root, { coach, navigate }) {
         </li>`;
       }).join('')}
     </ul>`;
-  root.querySelectorAll('.dialogue-row').forEach((b) => (b.onclick = () => navigate('conversations', { d: b.dataset.id })));
+  root.querySelectorAll('.dialogue-row:not(.ai-row)').forEach((b) => (b.onclick = () => navigate('conversations', { d: b.dataset.id })));
+  root.querySelectorAll('.ai-row').forEach((b) => (b.onclick = () => navigate('conversations', { ai: b.dataset.ai })));
+  root.querySelector('#aiSettings')?.addEventListener('click', () => navigate('settings'));
+  // going online/offline enables or disables the AI partner immediately
+  const onNet = () => { if (root.isConnected) renderList(root, { coach, navigate }); };
+  window.addEventListener('online', onNet);
+  window.addEventListener('offline', onNet);
+  cleanupNet = () => {
+    window.removeEventListener('online', onNet);
+    window.removeEventListener('offline', onNet);
+    cleanupNet = null;
+  };
+  return () => cleanupNet?.(); // always removes the newest listeners
 }
 
 /**
