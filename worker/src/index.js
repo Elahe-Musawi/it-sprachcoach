@@ -10,12 +10,15 @@
 // KV namespace binding (optional, T-22):           SYNC  → cloud backup & sync
 import { CATEGORIES, LEVELS, POS_FA, validateEntry, germanKey, slugId } from '../../src/data/schema.js';
 import { mergeBackups, emptyBackup, isBackup } from '../../src/sync.js';
+import { AI_SCENARIOS, AI_MAX_TURNS } from '../../src/data/ai-scenarios.js';
 
 export { germanKey, slugId };
 
 export const MAX_WORDS = 10;
 export const MAX_SYNC_BYTES = 20 * 1024 * 1024; // KV values may be up to 25 MiB
+export const MAX_MESSAGE_CHARS = 600;
 const SYNC_KEY = 'backup';
+const PERSIAN = /[؀-ۿ]/;
 const GEMINI_URL = (model) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
@@ -159,6 +162,121 @@ export function parseWords(geminiJson, { field, existing, count }) {
   return { words, rejected };
 }
 
+// ───────────── AI conversation partner (T-21) ─────────────
+
+/** JSON Schema for one conversation turn. */
+export function chatSchema() {
+  return {
+    type: 'object',
+    properties: {
+      correction: {
+        type: 'object',
+        description: 'Feedback on the intern’s LAST message. Use isCorrect=true and empty strings when there is no last message.',
+        properties: {
+          isCorrect: { type: 'boolean', description: 'true if grammar, spelling and word choice are correct and natural enough' },
+          corrected: { type: 'string', description: 'Her message with only the necessary corrections (German). Same as her message if correct.' },
+          betterAlternative: { type: 'string', description: 'A more natural way a German IT colleague would say it (German), or "" if hers is already natural' },
+          explanationFa: { type: 'string', description: 'Short, friendly explanation of the mistakes in simple Persian (Persian script); German words in «»' },
+          mistakes: {
+            type: 'array',
+            maxItems: 5,
+            items: {
+              type: 'object',
+              properties: {
+                wrong: { type: 'string', description: 'the wrong German words' },
+                right: { type: 'string', description: 'the correct German words' },
+                noteFa: { type: 'string', description: 'very short Persian reason (e.g. Akkusativ, Verb am Ende)' },
+              },
+              required: ['wrong', 'right', 'noteFa'],
+            },
+          },
+        },
+        required: ['isCorrect', 'corrected', 'betterAlternative', 'explanationFa', 'mistakes'],
+      },
+      reply: { type: 'string', description: 'Your next message in the conversation, in German only (1-3 short sentences)' },
+      replyFa: { type: 'string', description: 'Persian translation of reply' },
+      ended: { type: 'boolean', description: 'true only if the conversation has reached a natural end' },
+    },
+    required: ['correction', 'reply', 'replyFa', 'ended'],
+  };
+}
+
+export function buildChatPrompt(scenario, messages, level) {
+  const transcript = messages.length
+    ? messages.map((m) => `${m.role === 'me' ? 'Intern' : scenario.partner}: ${m.de}`).join('\n')
+    : '(no messages yet: you start the conversation)';
+  const last = messages.at(-1);
+  return `You are ${scenario.partner}, ${scenario.partnerRole}, at a German software company.
+You talk to a Persian-speaking IT intern (Praktikantin) who is practising German for work. Her level is about ${level}.
+
+Situation: ${scenario.situation}
+
+Rules for your reply:
+- Stay in your role. Speak natural, everyday German as used in German IT teams${scenario.formal ? ' and use "Sie"' : ' and use "du"'}.
+- 1–3 short sentences, at about ${level} level. Ask one question at a time to keep the conversation going.
+- If she writes something unclear, ask back as a real colleague would.
+- Never switch to English or Persian in "reply".
+- Set ended=true only when the conversation has reached a natural end (and then say goodbye in "reply").
+
+Rules for "correction" (about HER last message only):
+- ${last?.role === 'me' ? 'Check her last message for grammar, spelling, word order, articles, cases and word choice.' : 'There is no new message from her: isCorrect=true, all strings empty, no mistakes.'}
+- Ignore missing final punctuation and tiny typos that do not change meaning.
+- "corrected": minimal corrections only. "betterAlternative": how a German colleague would naturally say it, or "" if hers is already natural.
+- "explanationFa": 1–3 short, kind sentences in simple Persian. Explain WHY (e.g. «weil» schickt das Verb ans Ende). Put German words inside «».
+
+Conversation so far:
+${transcript}`;
+}
+
+function geminiText(geminiJson) {
+  return geminiJson?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+}
+
+const str = (v, max = MAX_MESSAGE_CHARS) => String(v ?? '').trim().slice(0, max);
+
+/** Validates Gemini's answer for one turn. Returns null if it cannot be used. */
+export function parseChat(geminiJson, { hasUserMessage }) {
+  let raw;
+  try { raw = JSON.parse(geminiText(geminiJson)); } catch { return null; }
+  const reply = str(raw?.reply);
+  if (!reply || PERSIAN.test(reply)) return null;
+  const c = raw.correction || {};
+  let correction = null;
+  if (hasUserMessage) {
+    const mistakes = (Array.isArray(c.mistakes) ? c.mistakes : [])
+      .map((m) => ({ wrong: str(m?.wrong, 120), right: str(m?.right, 120), noteFa: str(m?.noteFa, 200) }))
+      .filter((m) => m.wrong && m.right && m.wrong !== m.right && !PERSIAN.test(m.wrong + m.right))
+      .slice(0, 5);
+    const corrected = PERSIAN.test(str(c.corrected)) ? '' : str(c.corrected);
+    const better = PERSIAN.test(str(c.betterAlternative)) ? '' : str(c.betterAlternative);
+    correction = {
+      isCorrect: c.isCorrect === true && mistakes.length === 0,
+      corrected,
+      betterAlternative: better && better !== corrected ? better : '',
+      explanationFa: str(c.explanationFa, 800),
+      mistakes,
+    };
+  }
+  return { reply, replyFa: str(raw.replyFa), ended: raw.ended === true, correction };
+}
+
+/** Checks the request body; returns { scenario, messages, level } or an error code. */
+export function readChatRequest(body) {
+  const scenario = AI_SCENARIOS.find((x) => x.id === body?.scenario);
+  if (!scenario) return { error: 'bad_scenario' };
+  const list = Array.isArray(body.messages) ? body.messages : [];
+  if (list.length > AI_MAX_TURNS * 2 + 2) return { error: 'too_long' };
+  const messages = [];
+  for (const m of list) {
+    if (!m || (m.role !== 'me' && m.role !== 'partner') || typeof m.de !== 'string') return { error: 'bad_messages' };
+    const de = m.de.trim();
+    if (!de || de.length > MAX_MESSAGE_CHARS) return { error: 'bad_messages' };
+    messages.push({ role: m.role, de });
+  }
+  const level = LEVELS.includes(body.level) ? body.level : scenario.level;
+  return { scenario, messages, level };
+}
+
 // ───────────── request handling ─────────────
 
 export function createHandler(fetchImpl = (...a) => fetch(...a)) {
@@ -230,6 +348,33 @@ export function createHandler(fetchImpl = (...a) => fetch(...a)) {
       }
       const result = parseWords(await geminiRes.json(), { field, existing, count });
       return json({ ...result, model }, 200, request, env);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/chat') {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: 'bad_json' }, 400, request, env); }
+      const req = readChatRequest(body);
+      if (req.error) return json({ error: req.error }, 400, request, env);
+      const hasUserMessage = req.messages.at(-1)?.role === 'me';
+      const geminiRes = await fetchImpl(GEMINI_URL(model), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: buildChatPrompt(req.scenario, req.messages, req.level) }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseJsonSchema: chatSchema(),
+            temperature: 0.8,
+          },
+        }),
+      });
+      if (!geminiRes.ok) {
+        const status = geminiRes.status;
+        return json({ error: status === 429 ? 'quota_exceeded' : 'gemini_error', status }, status === 429 ? 429 : 502, request, env);
+      }
+      const turn = parseChat(await geminiRes.json(), { hasUserMessage });
+      if (!turn) return json({ error: 'bad_model_output' }, 502, request, env);
+      return json({ ...turn, model }, 200, request, env);
     }
 
     return json({ error: 'not_found' }, 404, request, env);

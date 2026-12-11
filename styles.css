@@ -421,3 +421,19 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Short Latin runs inside Persian text never wrap mid-phrase (RTL wrap looks scrambled). */
 bdi.nb { white-space: nowrap; }
+
+/* T-21: AI conversation partner */
+.ai-chat-panel h2 { margin-top: 0; }
+.ai-off { background: color-mix(in srgb, var(--hard) 14%, transparent); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.dialogue-row:disabled { opacity: .5; cursor: not-allowed; }
+.section-title { font-size: 1.05rem; margin: 18px 0 6px; }
+.ai-correction { margin: 2px 0 6px; font-size: .92rem; }
+.ai-form textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: inherit; }
+.ai-actions { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; }
+.bubble.typing p { letter-spacing: 3px; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+.mistakes li { margin: 2px 0; }
+.ai-review { list-style: none; padding: 0; }
+.ai-review li { border-bottom: 1px dashed var(--line); padding: 6px 0; }
+.ai-review p { margin: 2px 0; }
+.ai-review p[dir="ltr"] { text-align: end; }
